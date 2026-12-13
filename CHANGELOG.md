@@ -1,3 +1,11 @@
+# [1.28.0](https://github.com/wbern/lotta/compare/v1.27.2...v1.28.0) (2026-12-13)
+
+
+### Features
+
+* **backup:** compare archived database formats and clarify Java export ([b8755cb](https://github.com/wbern/lotta/commit/b8755cb8c33ace18196ba12e54b5cad4c559e0d4))
+* **tournaments:** track group progress and streamline player registration ([7c5a9d4](https://github.com/wbern/lotta/commit/7c5a9d46a2ecfd3a97db83382abc2d34085c4463))
+
 ## [1.27.2](https://github.com/wbern/lotta/compare/v1.27.1...v1.27.2) (2026-12-13)
 
 
