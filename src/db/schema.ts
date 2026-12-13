@@ -1,7 +1,7 @@
 import type { Database } from 'sql.js'
 import { RATING_CHOICE_CODES, RATING_CHOICE_LABELS } from '../domain/ratings.ts'
 
-const SCHEMA_SQL = `
+export const SCHEMA_SQL = `
 CREATE TABLE clubs (
   "index" INTEGER PRIMARY KEY AUTOINCREMENT,
   club TEXT NOT NULL UNIQUE,

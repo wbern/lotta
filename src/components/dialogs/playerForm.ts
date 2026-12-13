@@ -1,4 +1,4 @@
-import type { PlayerDto } from '../../types/api'
+import type { PlayerDto, TournamentDto } from '../../types/api'
 
 // Shallow value comparison across the union of keys. Callers must keep both
 // sides at the same shape (always seed editPlayer and baseline from the same
@@ -10,4 +10,10 @@ export function samePlayer(a: Partial<PlayerDto>, b: Partial<PlayerDto>): boolea
     if (a[k] !== b[k]) return false
   }
   return true
+}
+
+export function tournamentLabel(t: Pick<TournamentDto, 'name' | 'group'>) {
+  const group = t.group?.trim()
+  if (!group) return t.name
+  return `${t.name}, ${/^grupp\s/i.test(group) ? group : `grupp ${group}`}`
 }

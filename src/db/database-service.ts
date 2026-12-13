@@ -12,22 +12,43 @@ import { TournamentRepository } from './repositories/tournaments.ts'
 import { createSchema, migrateSchema, validateBackupSchema } from './schema.ts'
 
 export class DatabaseService {
-  readonly clubs: ClubRepository
-  readonly tournaments: TournamentRepository
-  readonly settings: SettingsRepository
-  readonly availablePlayers: AvailablePlayerRepository
-  readonly tournamentPlayers: TournamentPlayerRepository
-  readonly games: GameRepository
-
   private db: Database
+  private repositories
+
   private constructor(db: Database) {
     this.db = db
-    this.clubs = new ClubRepository(db)
-    this.tournaments = new TournamentRepository(db)
-    this.settings = new SettingsRepository(db)
-    this.availablePlayers = new AvailablePlayerRepository(db)
-    this.tournamentPlayers = new TournamentPlayerRepository(db)
-    this.games = new GameRepository(db)
+    this.repositories = {
+      clubs: new ClubRepository(db),
+      tournaments: new TournamentRepository(db),
+      settings: new SettingsRepository(db),
+      availablePlayers: new AvailablePlayerRepository(db),
+      tournamentPlayers: new TournamentPlayerRepository(db),
+      games: new GameRepository(db),
+    }
+  }
+
+  get clubs(): ClubRepository {
+    return this.repositories.clubs
+  }
+
+  get tournaments(): TournamentRepository {
+    return this.repositories.tournaments
+  }
+
+  get settings(): SettingsRepository {
+    return this.repositories.settings
+  }
+
+  get availablePlayers(): AvailablePlayerRepository {
+    return this.repositories.availablePlayers
+  }
+
+  get tournamentPlayers(): TournamentPlayerRepository {
+    return this.repositories.tournamentPlayers
+  }
+
+  get games(): GameRepository {
+    return this.repositories.games
   }
 
   static async create(): Promise<DatabaseService> {
@@ -101,6 +122,23 @@ export class DatabaseService {
     if (activate) {
       activate()
       emitDataChanged()
+    }
+  }
+
+  /** Stage a compound write so neither row becomes visible before persistence commits. */
+  async saveAtomically<T>(write: (staged: DatabaseService) => T): Promise<T> {
+    const staged = new DatabaseService(await initDatabase(this.export()))
+    try {
+      const result = write(staged)
+      await staged.save(() => {
+        this.db.close()
+        this.db = staged.db
+        this.repositories = staged.repositories
+      })
+      return result
+    } catch (error) {
+      staged.close()
+      throw error
     }
   }
 

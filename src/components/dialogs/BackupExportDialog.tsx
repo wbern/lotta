@@ -86,11 +86,19 @@ export function BackupExportDialog({ open, onClose, onExport }: Props) {
           <input
             type="checkbox"
             data-testid="legacy-compat-checkbox"
+            aria-describedby={`${id}-format`}
             checked={legacyCompat}
             onChange={(e) => setLegacyCompat(e.target.checked)}
           />{' '}
-          Bakåtkompatibel med gammal Lotta
+          Anpassa för Lottas skrivbordsprogram (Java)
         </label>
+        <p className="backup-format-note" id={`${id}-format`}>
+          Lämna avmarkerad för alla webbversioner av Lotta.
+          {legacyCompat && ' Vissa uppgifter om sent tillkomna spelare utelämnas i kopian.'}
+          {legacyCompat &&
+            encrypt &&
+            ' Avmarkera kryptering om filen ska öppnas direkt i Java-programmet.'}
+        </p>
       </div>
       {encrypt && (
         <form

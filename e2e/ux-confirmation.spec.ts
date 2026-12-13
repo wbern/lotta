@@ -7,6 +7,7 @@
 import { apiClient, createTournament, pairRound, setResults, waitForApi } from './api-helpers'
 import { expect, test } from './fixtures'
 import { selectTournament } from './helpers'
+import { dismissStorageWarning } from './storage-failure'
 
 const FOUR = [
   { lastName: 'Andersson', firstName: 'Anna', ratingI: 1500 },
@@ -318,3 +319,261 @@ test('(10) in Berger, "Utgå från rond" defaults to the first round without all
 
   await expect(dialog.getByTestId('withdrawn-round-input')).toHaveValue('4')
 })
+
+test('switching groups opens the round ready for results even when the previous round exists', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await waitForApi(page)
+  const $ = apiClient(page)
+  const name = 'Gruppbyte'
+  const ids = new Map<string, string>()
+  for (const [group, pairingSystem] of [
+    ['A', 'Monrad'],
+    ['B', 'Berger'],
+    ['C', 'Monrad'],
+  ]) {
+    const { tid } = await createTournament($, { name, group, pairingSystem, nrOfRounds: 3 }, FOUR)
+    ids.set(group, String(tid))
+    if (group === 'C') continue
+    const first = await pairRound($, tid)
+    await setResults($, tid, 1, first.games, () => 'DRAW')
+    if (group === 'A') await pairRound($, tid)
+  }
+  await page.reload()
+  await selectTournament(page, name)
+  const selector = page.getByTestId('tournament-selector')
+  const group = selector.getByLabel('Grupp:')
+  const round = selector.getByLabel('Rond:')
+  await expect(group.locator('option')).toHaveText([
+    'A, rond 2/3, 2 resultat kvar',
+    'B, rond 2/3, 2 resultat kvar',
+    'C, ej lottad',
+  ])
+  for (const label of ['B', 'A']) {
+    await round.selectOption('1')
+    await expect(page).toHaveURL(/round=1/)
+    await group.selectOption(ids.get(label)!)
+    await expect(round).toHaveValue('2')
+    await expect(page.getByTestId('status-bar')).toContainText('Rond 2/3')
+  }
+  await group.selectOption(ids.get('B')!)
+  await expect(page).toHaveURL(/round=2/)
+  for (const board of [1, 2]) {
+    await page.getByTestId(`result-dropdown-${board}`).click()
+    await page.getByTestId('result-context-menu').getByRole('button', { name: /^Remi/ }).click()
+  }
+  const tid = await group.inputValue()
+  await expect
+    .poll(async () => (await $.get(`/api/tournaments/${tid}/rounds/2`)).hasAllResults)
+    .toBe(true)
+  await expect(round).toHaveValue('2')
+  await group.selectOption(ids.get('C')!)
+  await expect(group.getByRole('option', { name: 'B, rond 3/3, 2 resultat kvar' })).toHaveCount(1)
+  await expect(round).toBeDisabled()
+  await expect(round).toHaveValue('')
+  await group.selectOption(ids.get('B')!)
+  await expect(round).toHaveValue('3')
+})
+
+test('player pool shows sibling groups and confirms before registering twice', async ({ page }) => {
+  await page.goto('/')
+  await waitForApi(page)
+  const $ = apiClient(page)
+  const settings = { name: 'Gruppindelning', pairingSystem: 'Monrad', nrOfRounds: 3 }
+  const anna = { ...FOUR[0], playerGroup: 'U13' }
+  const { tid: a } = await createTournament($, { ...settings, group: 'A' }, [anna])
+  const { tid: b } = await createTournament($, { ...settings, group: 'B' }, [FOUR[1]])
+  await createTournament($, { ...settings, group: 'C' }, [anna])
+  await createTournament($, { ...settings, name: 'Annan', group: 'D' }, [FOUR[2]])
+  for (const player of [anna, FOUR[1], FOUR[2]])
+    await $.post('/api/players', { ...player, clubIndex: 0, withdrawnFromRound: -1 })
+  await page.goto(`/?tournamentId=${b}`)
+  await menu(page, 'Spelare').click()
+  await page
+    .getByTestId('menu-dropdown')
+    .getByRole('button', { name: 'Turneringsspelare', exact: true })
+    .click()
+  const dialog = page.getByTestId('dialog-overlay').first()
+  await dialog.getByRole('button', { name: 'Spelarpool', exact: true }).click()
+  const table = dialog.getByTestId('data-table')
+  const row = table.getByRole('row').filter({ hasText: 'Anna' })
+  await expect(row).toContainText('A, C')
+  await expect(row).toContainText('U13')
+  await expect(table).not.toContainText('Bo Berg')
+  await table.getByRole('columnheader', { name: 'Anmäld i' }).click()
+  await expect(table.locator('tbody tr').first()).toContainText('Cia')
+  await row.click()
+  const filter = dialog.getByLabel('Visa bara spelare utan grupp')
+  await filter.check()
+  await expect(row).toHaveCount(0)
+  await expect(table).toContainText('Cia')
+  await dismissStorageWarning(page)
+  const add = dialog.getByTestId('add-from-pool')
+  await expect(add).toBeDisabled()
+  await filter.uncheck()
+  await row.click()
+  await add.click()
+  await expect(page.getByText('Lägg till i grupp B också?')).toBeVisible()
+  await page.getByRole('button', { name: 'Avbryt', exact: true }).click()
+  await expect(row).toBeVisible()
+  await add.click()
+  await page.getByRole('button', { name: 'Lägg till ändå' }).click()
+  await expect(add).not.toBeVisible()
+  for (const id of [a, b])
+    expect(
+      (await $.get(`/api/tournaments/${id}/players`)).filter(
+        (p: { firstName: string }) => p.firstName === 'Anna',
+      ),
+    ).toHaveLength(1)
+})
+
+test('missing results filter skips scored boards, resets after completion and keeps print intact', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await waitForApi(page)
+  const $ = apiClient(page)
+  const { tid } = await createTournament(
+    $,
+    { name: 'Resultatfilter', group: 'A', pairingSystem: 'Monrad', nrOfRounds: 3 },
+    [...FOUR, { firstName: 'Eva', lastName: 'Ek' }, { firstName: 'Fia', lastName: 'Fors' }],
+  )
+  const first = await pairRound($, tid)
+  await setResults($, tid, 1, [first.games[1]], () => 'DRAW')
+  await page.goto(`/?tournamentId=${tid}`)
+  const filter = page.getByRole('checkbox', { name: /Visa bara bord utan resultat/ })
+  await filter.check()
+  const board = (n: number) => page.getByTestId(`result-dropdown-${n}`)
+  await expect(board(2)).toBeHidden()
+  await page.emulateMedia({ media: 'print' })
+  await expect(board(2)).toBeVisible()
+  await page.emulateMedia({ media: 'screen' })
+  await page.locator('tr[data-board-nr="1"]').locator('td').first().click()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.locator('tr[data-board-nr="3"]')).toBeFocused()
+  for (const n of [3, 1]) {
+    await board(n).click()
+    await page.getByTestId('result-context-menu').getByRole('button', { name: /^Remi/ }).click()
+    if (n === 3) await expect(board(3)).toBeHidden()
+  }
+  await expect(filter).toHaveCount(0)
+  await expect(board(2)).toBeVisible()
+})
+
+test('Enter confirms a new tournament player, then continues with a blank form and recent club', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await waitForApi(page)
+  const $ = apiClient(page)
+  const club = await $.post('/api/clubs', { name: 'Romelanda SK' })
+  const { tid } = await createTournament(
+    $,
+    { name: 'Vårcupen', group: 'B', pairingSystem: 'Monrad', nrOfRounds: 3 },
+    [],
+  )
+  await page.goto(`/?tournamentId=${tid}`)
+  await menu(page, 'Spelare').click()
+  await page
+    .getByTestId('menu-dropdown')
+    .getByRole('button', { name: 'Turneringsspelare', exact: true })
+    .click()
+  const dialog = page.getByRole('dialog').first()
+  const players = dialog.getByRole('button', { name: 'Turneringsspelare', exact: true })
+  const pool = dialog.getByRole('button', { name: 'Spelarpool', exact: true })
+  await dialog.getByRole('button', { name: 'Skapa eller editera spelare' }).click()
+  const first = page.getByTestId('first-name-input')
+  const last = page.getByTestId('last-name-input')
+  const clubs = page.getByTestId('club-select')
+  await first.press('Enter')
+  await expect(page.getByTestId('name-error')).toBeVisible()
+  await first.fill('Alva')
+  await last.fill('Berg')
+  await clubs.selectOption(String(club.id))
+  await last.press('Enter')
+  const ask = page.getByRole('dialog', { name: 'Lägg till spelare?' })
+  await expect(ask).toContainText('Alva Berg läggs till i Vårcupen, grupp B.')
+  await expect(ask.getByRole('button', { name: 'Lägg till' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(last).toHaveValue('Berg')
+  await expect(players).toContainText('(0)')
+  await last.press('Enter')
+  await expect(ask.getByRole('button', { name: 'Lägg till' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(players).toContainText('(1)')
+  await expect(pool).toContainText('(0)')
+  await expect(first).toBeFocused()
+  await expect(first).toHaveValue('')
+  await expect(clubs).toHaveValue('0')
+  await expect(clubs.locator('option').first()).toHaveText('Romelanda SK (senast vald)')
+  await first.fill('Karl')
+  await first.press('Enter')
+  await ask.getByLabel('Visa inte igen').check()
+  await page.keyboard.press('Enter')
+  await expect(players).toContainText('(2)')
+  await expect(first).toBeFocused()
+  await first.fill('Vera')
+  await first.press('Enter')
+  await expect(players).toContainText('(3)')
+  await expect(ask).toHaveCount(0)
+  await expect(first).toBeFocused()
+})
+
+for (const fromPool of [true, false]) {
+  test(`one Enter adds to both lists from ${fromPool ? 'Spelarpool' : 'Turneringsspelare'} and one undo removes both`, async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await waitForApi(page)
+    const $ = apiClient(page)
+    const { tid } = await createTournament(
+      $,
+      { name: 'Höstcupen', group: 'A', pairingSystem: 'Monrad', nrOfRounds: 3 },
+      [],
+    )
+    await page.goto(`/?tournamentId=${tid}`)
+    await menu(page, 'Spelare').click()
+    await page
+      .getByTestId('menu-dropdown')
+      .getByRole('button', { name: fromPool ? 'Spelarpool' : 'Turneringsspelare', exact: true })
+      .click()
+    const dialog = page.getByRole('dialog').first()
+    await dialog.getByRole('button', { name: 'Skapa eller editera spelare' }).click()
+    const both = dialog.getByLabel(
+      fromPool ? 'Anmäl även till Höstcupen, grupp A' : 'Spara även i spelarpoolen',
+    )
+    await expect(both).not.toBeChecked()
+    await both.check()
+    const first = page.getByTestId('first-name-input')
+    await first.fill('Lisa')
+    await first.press('Enter')
+    const ask = page.getByRole('dialog', { name: 'Lägg till spelare?' })
+    await expect(ask).toContainText('Höstcupen, grupp A')
+    await expect(ask).toContainText('spelarpoolen')
+    await ask.getByLabel('Visa inte igen').check()
+    await page.keyboard.press('Enter')
+    await expect(first).toBeFocused()
+    await expect(both).toBeChecked()
+    await expect(dialog.getByRole('button', { name: 'Spelarpool', exact: true })).toContainText(
+      '(1)',
+    )
+    if (!fromPool)
+      await expect(
+        dialog.getByRole('button', { name: 'Turneringsspelare', exact: true }),
+      ).toContainText('(1)')
+    const roster = `/api/tournaments/${tid}/players`
+    for (const path of ['/api/players', roster])
+      expect(await $.get(path)).toMatchObject([{ firstName: 'Lisa' }])
+    await first.fill('Lisa')
+    await first.press('Enter')
+    await expect(
+      page.getByTestId('toast').filter({ hasText: 'finns redan i spelarpoolen' }),
+    ).toBeVisible()
+    await expect(first).toHaveValue('Lisa')
+    await dismissStorageWarning(page)
+    await dialog.getByRole('button', { name: 'Stäng', exact: true }).click()
+    await $.post('/api/undo')
+    for (const path of ['/api/players', roster]) expect(await $.get(path)).toEqual([])
+  })
+}

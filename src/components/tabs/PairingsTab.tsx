@@ -111,7 +111,19 @@ export function PairingsTab({
     dismissConflict,
   ])
 
-  const games = useMemo(() => roundData?.games || [], [roundData?.games])
+  const allGames = useMemo(() => roundData?.games || [], [roundData?.games])
+  const missing = useMemo(() => allGames.filter((g) => g.resultType === 'NO_RESULT'), [allGames])
+  const [onlyMissing, setOnlyMissing] = useState(false)
+  const games = onlyMissing ? missing : allGames
+  // The board menu must never edit or delete a selection hidden by the filter.
+  useEffect(() => {
+    if (!onlyMissing) return
+    if (missing.length === 0) setOnlyMissing(false)
+    const visible = new Set(missing.map((g) => g.boardNr))
+    if ([...selectedBoards].some((n) => !visible.has(n))) {
+      onSelectedBoardsChange((prev) => new Set([...prev].filter((n) => visible.has(n))))
+    }
+  }, [onlyMissing, missing, selectedBoards, onSelectedBoardsChange])
 
   // Single selected board for result entry and edit operations
   const singleSelected = selectedBoards.size === 1 ? [...selectedBoards][0] : null
@@ -282,79 +294,92 @@ export function PairingsTab({
     )
   }
 
-  if (games.length === 0) {
+  if (allGames.length === 0) {
     return <EmptyState icon="pawn" title={sv.common.noGamesInRound} />
   }
 
   return (
     <>
-      <div className="table-scroll" data-testid="scroll-container">
-        <table className="data-table" data-testid="data-table">
-          <thead>
-            <tr>
-              <th className="col-narrow">{sv.columns.board}</th>
-              <th className="col-name">{sv.columns.whitePlayer}</th>
-              {showELO && <th className="col-number col-rating">{sv.columns.rating}</th>}
-              <th className="col-result result-cell">{sv.columns.result}</th>
-              <th className="col-name">{sv.columns.blackPlayer}</th>
-              {showELO && <th className="col-number col-rating">{sv.columns.rating}</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {games.map((game) => (
-              <tr
-                key={game.boardNr}
-                data-board-nr={game.boardNr}
-                className={selectedBoards.has(game.boardNr) ? 'selected' : ''}
-                onMouseDown={shiftSelectMouseDown}
-                onClick={(e) => {
-                  shiftSelectClick(game.boardNr, e)
-                  e.currentTarget.focus()
-                }}
-                onDoubleClick={() => handleDoubleClick(game)}
-                onContextMenu={(e) => contextMenu.open(e, game.boardNr)}
-                onKeyDown={(e) => {
-                  if (e.target !== e.currentTarget) return
-                  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                    e.preventDefault()
-                    const idx = games.findIndex((g) => g.boardNr === game.boardNr)
-                    const nextIdx = e.key === 'ArrowDown' ? idx + 1 : idx - 1
-                    if (nextIdx < 0 || nextIdx >= games.length) return
-                    selectBoard(games[nextIdx].boardNr)
-                    const sibling =
-                      e.key === 'ArrowDown'
-                        ? e.currentTarget.nextElementSibling
-                        : e.currentTarget.previousElementSibling
-                    if (sibling instanceof HTMLElement) sibling.focus()
-                  }
-                }}
-                tabIndex={0}
-              >
-                <td className="place-cell">{game.boardNr}</td>
-                <td>{game.whitePlayer?.name || 'frirond'}</td>
-                {showELO && (
-                  <td className="number-cell col-rating">{game.whitePlayer?.rating || ''}</td>
-                )}
-                <td className="result-cell">
-                  <button
-                    className="result-dropdown"
-                    data-testid={`result-dropdown-${game.boardNr}`}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      contextMenu.open(e, game.boardNr)
-                    }}
-                  >
-                    {game.resultDisplay} <span className="result-dropdown-arrow">▾</span>
-                  </button>
-                </td>
-                <td>{game.blackPlayer?.name || 'frirond'}</td>
-                {showELO && (
-                  <td className="number-cell col-rating">{game.blackPlayer?.rating || ''}</td>
-                )}
+      <div className="pairings-view">
+        {missing.length > 0 && (
+          <label className="list-filter screen-only">
+            <input
+              type="checkbox"
+              checked={onlyMissing}
+              onChange={(e) => setOnlyMissing(e.target.checked)}
+            />
+            Visa bara bord utan resultat ({missing.length} kvar)
+          </label>
+        )}
+        <div className="table-scroll" data-testid="scroll-container">
+          <table className="data-table" data-testid="data-table">
+            <thead>
+              <tr>
+                <th className="col-narrow">{sv.columns.board}</th>
+                <th className="col-name">{sv.columns.whitePlayer}</th>
+                {showELO && <th className="col-number col-rating">{sv.columns.rating}</th>}
+                <th className="col-result result-cell">{sv.columns.result}</th>
+                <th className="col-name">{sv.columns.blackPlayer}</th>
+                {showELO && <th className="col-number col-rating">{sv.columns.rating}</th>}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {allGames.map((game) => (
+                <tr
+                  key={game.boardNr}
+                  data-filtered={(onlyMissing && game.resultType !== 'NO_RESULT') || undefined}
+                  data-board-nr={game.boardNr}
+                  className={selectedBoards.has(game.boardNr) ? 'selected' : ''}
+                  onMouseDown={shiftSelectMouseDown}
+                  onClick={(e) => {
+                    shiftSelectClick(game.boardNr, e)
+                    e.currentTarget.focus()
+                  }}
+                  onDoubleClick={() => handleDoubleClick(game)}
+                  onContextMenu={(e) => contextMenu.open(e, game.boardNr)}
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return
+                    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                      e.preventDefault()
+                      const idx = games.findIndex((g) => g.boardNr === game.boardNr)
+                      const nextIdx = e.key === 'ArrowDown' ? idx + 1 : idx - 1
+                      if (nextIdx < 0 || nextIdx >= games.length) return
+                      selectBoard(games[nextIdx].boardNr)
+                      e.currentTarget.parentElement
+                        ?.querySelector<HTMLElement>(
+                          `tr[data-board-nr="${games[nextIdx].boardNr}"]`,
+                        )
+                        ?.focus()
+                    }
+                  }}
+                  tabIndex={0}
+                >
+                  <td className="place-cell">{game.boardNr}</td>
+                  <td>{game.whitePlayer?.name || 'frirond'}</td>
+                  {showELO && (
+                    <td className="number-cell col-rating">{game.whitePlayer?.rating || ''}</td>
+                  )}
+                  <td className="result-cell">
+                    <button
+                      className="result-dropdown"
+                      data-testid={`result-dropdown-${game.boardNr}`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        contextMenu.open(e, game.boardNr)
+                      }}
+                    >
+                      {game.resultDisplay} <span className="result-dropdown-arrow">▾</span>
+                    </button>
+                  </td>
+                  <td>{game.blackPlayer?.name || 'frirond'}</td>
+                  {showELO && (
+                    <td className="number-cell col-rating">{game.blackPlayer?.rating || ''}</td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {contextMenu.state && (

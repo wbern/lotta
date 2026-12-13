@@ -122,6 +122,7 @@ export function TabPanel({
           <>
             {activeTab === 'pairings' && (
               <PairingsTab
+                key={`${tournamentId}-${round}`}
                 roundGuide={roundGuide}
                 tournamentId={tournamentId}
                 round={round}

@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import * as api from '../api/players'
+import * as tournamentPlayers from '../api/tournament-players'
 import type { PlayerDto } from '../types/api'
 
 const playerPoolKeys = {
@@ -13,9 +14,12 @@ export function usePoolPlayers() {
   })
 }
 
-export function useAddPoolPlayer() {
+export function useAddPoolPlayer(tournamentId?: number) {
   return useMutation({
-    mutationFn: (dto: Partial<PlayerDto>) => api.addPoolPlayer(dto),
+    mutationFn: (dto: Partial<PlayerDto>) =>
+      tournamentId == null
+        ? api.addPoolPlayer(dto)
+        : tournamentPlayers.addPlayerToBoth(tournamentId, dto),
   })
 }
 

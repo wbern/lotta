@@ -15,6 +15,7 @@ export interface TournamentListItemDto {
   group: string
   pairingSystem: string
   nrOfRounds: number
+  progress?: { roundNr: number; remaining: number }
   roundsPlayed: number
   playerCount: number
   finished: boolean

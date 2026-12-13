@@ -1,3 +1,4 @@
+import { rosterKey } from '../domain/player-identity'
 import type { PlayerDto } from '../types/api'
 import { getDataProvider } from './active-provider'
 import { getDatabaseService, withSave } from './service-provider'
@@ -14,6 +15,35 @@ export async function addTournamentPlayerLocal(
     () => getDatabaseService().tournamentPlayers.add(tournamentId, dto),
     'Lägg till turneringsspelare',
     `${dto.firstName ?? ''} ${dto.lastName ?? ''}`.trim(),
+  )
+}
+
+export async function addPlayerToBothLocal(
+  tournamentId: number,
+  dto: Partial<PlayerDto>,
+): Promise<PlayerDto> {
+  return withSave(
+    (db) => {
+      if (!db.tournaments.get(tournamentId)) throw new Error('Turneringen finns inte.')
+      const key = rosterKey({
+        ...dto,
+        clubIndex: dto.clubIndex && dto.clubIndex > 0 ? dto.clubIndex : 0,
+      })
+      if (db.availablePlayers.list().some((player) => rosterKey(player) === key)) {
+        throw new Error('Spelaren finns redan i spelarpoolen.')
+      }
+      if (db.tournamentPlayers.list(tournamentId).some((player) => rosterKey(player) === key)) {
+        throw new Error('Spelaren är redan anmäld till turneringen.')
+      }
+
+      const player = db.tournamentPlayers.add(tournamentId, dto)
+      db.availablePlayers.create(dto)
+      return player
+    },
+    'Lägg till spelare i turneringen och spelarpoolen',
+    `${dto.firstName ?? ''} ${dto.lastName ?? ''}`.trim(),
+    undefined,
+    { atomic: true },
   )
 }
 
@@ -86,6 +116,13 @@ export async function addTournamentPlayer(
   dto: Partial<PlayerDto>,
 ): Promise<PlayerDto> {
   return getDataProvider().tournamentPlayers.add(tournamentId, dto)
+}
+
+export async function addPlayerToBoth(
+  tournamentId: number,
+  dto: Partial<PlayerDto>,
+): Promise<PlayerDto> {
+  return getDataProvider().tournamentPlayers.addToBoth(tournamentId, dto)
 }
 
 export async function addTournamentPlayers(

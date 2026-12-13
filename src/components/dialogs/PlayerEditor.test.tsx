@@ -246,6 +246,49 @@ describe('PlayerEditor club auto-select', () => {
   })
 })
 
+describe('PlayerEditor recent club option', () => {
+  const recentClubKey = 'lotta:last-picked-club'
+
+  beforeEach(() => sessionStorage.removeItem(recentClubKey))
+  afterEach(() => {
+    cleanup()
+    sessionStorage.removeItem(recentClubKey)
+  })
+
+  it('remembers an explicitly selected club and places it above the default and sorted clubs', () => {
+    const firstRender = renderEditor({ clubs: [...clubs].reverse() })
+    fireEvent.change(screen.getByTestId('club-select'), { target: { value: '2' } })
+    expect(sessionStorage.getItem(recentClubKey)).toBe('2')
+    expect(
+      Array.from((screen.getByTestId('club-select') as HTMLSelectElement).options).map(
+        (option) => option.textContent,
+      ),
+    ).toEqual(['---', 'SK Alfa', 'SK Beta'])
+
+    firstRender.unmount()
+    renderEditor({ clubs: [...clubs].reverse() })
+    const select = screen.getByTestId('club-select') as HTMLSelectElement
+    expect(select.tagName).toBe('SELECT')
+    expect(Array.from(select.options).map((option) => option.textContent)).toEqual([
+      'SK Beta (senast vald)',
+      '---',
+      'SK Alfa',
+    ])
+    expect(select.value).toBe('0')
+    expect(select.querySelector('hr')).toBeTruthy()
+  })
+
+  it('ignores a remembered club that no longer exists', () => {
+    sessionStorage.setItem(recentClubKey, '999')
+    renderEditor()
+    const select = screen.getByTestId('club-select')
+    expect(select.querySelector('hr')).toBeNull()
+    expect(
+      Array.from((select as HTMLSelectElement).options).map((option) => option.textContent),
+    ).toEqual(['---', 'SK Alfa', 'SK Beta'])
+  })
+})
+
 describe('PlayerEditor delete club', () => {
   let confirmSpy: ReturnType<typeof vi.spyOn>
 

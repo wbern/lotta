@@ -80,7 +80,7 @@ export function AppLayout() {
   const { data: tournaments } = useTournaments()
   const tournamentId = search.tournamentId
   const { data: tournament } = useTournament(tournamentId)
-  const { data: rounds } = useRounds(tournamentId)
+  const { data: rounds, isFetching: refreshingRounds } = useRounds(tournamentId)
   const deleteTournament = useDeleteTournament()
   const unpairMutation = useUnpairLastRound(tournamentId)
   const { data: settings } = useSettings()
@@ -117,7 +117,12 @@ export function AppLayout() {
   const latestRoundNr = rounds && rounds.length > 0 ? rounds[rounds.length - 1].roundNr : undefined
   const roundExists =
     currentRound != null && (rounds?.some((r) => r.roundNr === currentRound) ?? false)
-  const activeRound = roundExists ? currentRound : latestRoundNr
+  // Berger schedules every round up front. Start at the first missing result.
+  const openingBergerRound =
+    currentRound == null && tournament?.pairingSystem === 'Berger'
+      ? rounds?.find((round) => !round.hasAllResults)?.roundNr
+      : undefined
+  const activeRound = roundExists ? currentRound : (openingBergerRound ?? latestRoundNr)
 
   // Board selection in the pairings table. AppLayout owns it so the Lotta menu
   // (Editera/Ta bort bord) and the table's Delete key act on the same boards.
@@ -156,20 +161,29 @@ export function AppLayout() {
     [tournamentId, activeRound],
   )
 
-  // Keep the URL in sync with the data: if ?round dangles at a round that no
-  // longer exists, replace it with the nearest valid round (or clear it). This
-  // self-heals the view for every cause — switch, unpair, undo, redo, restore —
-  // instead of each action having to remember to clear the param.
+  // Wait for fresh scores before pinning a round from cached games.
+  // Also pin the opening Berger round so entering its last score doesn't
+  // switch the board under the arbiter.
   useEffect(() => {
-    if (tournamentId == null || rounds == null) return
-    if (currentRound != null && !rounds.some((r) => r.roundNr === currentRound)) {
+    if (tournamentId == null || rounds == null || refreshingRounds) return
+    if (openingBergerRound != null || (currentRound != null && !roundExists)) {
       navigate({
         to: '/',
         replace: true,
         search: { tournamentId, round: activeRound, tab: currentTab },
       })
     }
-  }, [tournamentId, rounds, currentRound, activeRound, currentTab, navigate])
+  }, [
+    tournamentId,
+    rounds,
+    refreshingRounds,
+    currentRound,
+    activeRound,
+    currentTab,
+    navigate,
+    openingBergerRound,
+    roundExists,
+  ])
 
   // Dialog state
   const [showTournamentDialog, setShowTournamentDialog] = useState(false)
@@ -206,7 +220,14 @@ export function AppLayout() {
   const importFileRef = useRef<HTMLInputElement>(null)
 
   const setTournamentId = (id: number | undefined) => {
-    navigate({ to: '/', search: { tournamentId: id, round: currentRound, tab: currentTab } })
+    navigate({
+      to: '/',
+      search: {
+        tournamentId: id,
+        round: id === tournamentId ? currentRound : undefined,
+        tab: currentTab,
+      },
+    })
   }
 
   const setRound = (round: number | undefined) => {
@@ -599,7 +620,7 @@ export function AppLayout() {
       />
       <StatusBar
         tournament={tournament}
-        round={currentRound}
+        round={activeRound}
         liveState={liveStatus?.state}
         liveRole={liveStatus?.role}
         livePeerCount={liveStatus?.peerCount}
@@ -631,9 +652,15 @@ export function AppLayout() {
         onConfirm={handleAddGroupConfirm}
       />
       <SettingsDialog open={showSettings} onClose={() => setShowSettings(false)} />
-      <PlayerPoolDialog open={showPlayerPool} onClose={() => setShowPlayerPool(false)} />
+      <PlayerPoolDialog
+        key={`pool-${tournamentId}`}
+        tournament={tournament}
+        open={showPlayerPool}
+        onClose={() => setShowPlayerPool(false)}
+      />
       {tournamentId != null && (
         <TournamentPlayersDialog
+          key={`players-${tournamentId}`}
           open={showTournamentPlayers}
           tournamentId={tournamentId}
           tournamentName={tournament?.name}

@@ -1,6 +1,14 @@
 import { useId, useMemo } from 'react'
 import type { RoundDto, TournamentListItemDto } from '../../types/api'
 
+function groupOption(group: TournamentListItemDto) {
+  const name = group.group || 'Utan gruppnamn'
+  if (!group.progress) return group.roundsPlayed ? name : `${name}, ej lottad`
+  const { roundNr, remaining } = group.progress
+  const status = remaining ? `${remaining} resultat kvar` : 'alla resultat klara'
+  return `${name}, rond ${roundNr}/${group.nrOfRounds}, ${status}`
+}
+
 interface Props {
   tournaments: TournamentListItemDto[]
   selectedTournamentId: number | undefined
@@ -32,9 +40,7 @@ export function TournamentSelector({
   // Derive groups for selected tournament name
   const groups = useMemo(() => {
     if (!selectedName) return []
-    return tournaments
-      .filter((t) => t.name === selectedName)
-      .map((t) => ({ id: t.id, group: t.group }))
+    return tournaments.filter((t) => t.name === selectedName)
   }, [tournaments, selectedName])
 
   const handleNameChange = (name: string) => {
@@ -86,7 +92,10 @@ export function TournamentSelector({
         >
           {groups.map((g) => (
             <option key={g.id} value={g.id}>
-              {g.group}
+              {groups.length > 1 &&
+              (g.id !== selectedTournamentId || g.progress?.roundNr === selectedRound)
+                ? groupOption(g)
+                : g.group}
             </option>
           ))}
         </select>

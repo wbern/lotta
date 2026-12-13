@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { hasPlayerName } from '../../domain/validation'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { BERGER_ADD_BLOCKED } from '../../domain/tournament-lock'
 import { useAddClub, useClubs, useDeleteClub, useRenameClub } from '../../hooks/useClubs'
 import {
   useAddPoolPlayer,
@@ -9,17 +9,20 @@ import {
 } from '../../hooks/usePlayers'
 import { useShiftSelect } from '../../hooks/useShiftSelect'
 import { useTableSort } from '../../hooks/useTableSort'
+import { useGroupAssignments } from '../../hooks/useTournamentPlayers'
 import { actionErrorMessage } from '../../lib/save-error-bus'
 import { sv } from '../../lib/swedish-text'
-import type { PlayerDto } from '../../types/api'
+import type { PlayerDto, TournamentDto } from '../../types/api'
 import { SortableHeader } from '../SortableHeader'
 import { useToast } from '../toast/useToast'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Dialog } from './Dialog'
 import { PlayerEditor } from './PlayerEditor'
-import { samePlayer } from './playerForm'
+import { PlayerEntryForm } from './PlayerEntryForm'
+import { samePlayer, tournamentLabel } from './playerForm'
 
 interface Props {
+  tournament?: TournamentDto
   open: boolean
   onClose: () => void
 }
@@ -43,10 +46,14 @@ const emptyPlayer: Partial<PlayerDto> = {
   playerGroup: '',
 }
 
-export function PlayerPoolDialog({ open, onClose }: Props) {
+export function PlayerPoolDialog({ open, onClose, tournament }: Props) {
   const { data: players } = usePoolPlayers()
   const { data: clubs } = useClubs()
-  const addPlayer = useAddPoolPlayer()
+  const formId = useId()
+  const [alsoRegister, setAlsoRegister] = useState(false)
+  const locked = tournament?.pairingSystem === 'Berger' && tournament.roundsPlayed > 0
+  const addPlayer = useAddPoolPlayer(alsoRegister ? tournament?.id : undefined)
+  const { assignedTo, loading } = useGroupAssignments(tournament?.id, open && alsoRegister)
   const updatePlayer = useUpdatePoolPlayer()
   const deletePlayers = useDeletePoolPlayers()
   const addClub = useAddClub()
@@ -73,6 +80,7 @@ export function PlayerPoolDialog({ open, onClose }: Props) {
       setIsNew(true)
       setActiveTab('pool')
       setNameError('')
+      setAlsoRegister(false)
       setPendingPlayer(null)
     }
     wasOpen.current = open
@@ -111,19 +119,9 @@ export function PlayerPoolDialog({ open, onClose }: Props) {
     setIsNew(true)
   }
 
-  const handleAdd = () => {
-    if (hasPlayerName(editPlayer.firstName, editPlayer.lastName)) {
-      setNameError('')
-      addPlayer.mutate(editPlayer, {
-        onSuccess: () => {
-          handleNew()
-          setActiveTab('pool')
-        },
-      })
-    } else {
-      setNameError(sv.player.nameRequired)
-    }
-  }
+  const canAdd = isNew && (!alsoRegister || (!!tournament && !locked && !loading))
+  const destination =
+    alsoRegister && tournament ? `spelarpoolen och ${tournamentLabel(tournament)}` : 'spelarpoolen'
 
   const handleUpdate = () => {
     const singleSelected = selectedIds.size === 1 ? [...selectedIds][0] : null
@@ -165,8 +163,10 @@ export function PlayerPoolDialog({ open, onClose }: Props) {
               <button
                 className="btn btn-primary"
                 data-testid="pool-add-player"
-                onClick={handleAdd}
-                disabled={!isNew}
+                type="submit"
+                form={formId}
+                aria-keyshortcuts="Enter"
+                disabled={!canAdd || addPlayer.isPending}
               >
                 {sv.common.add}
               </button>
@@ -178,7 +178,7 @@ export function PlayerPoolDialog({ open, onClose }: Props) {
               >
                 {sv.common.change}
               </button>
-              <div style={{ flex: 1 }} />
+              <div className="player-edit-spacer" />
             </>
           )}
           {activeTab === 'pool' && (
@@ -218,15 +218,41 @@ export function PlayerPoolDialog({ open, onClose }: Props) {
           {sv.player.createOrEdit}
         </button>
         <button
+          aria-label={sv.menu.playerPool}
+          aria-description={`${players?.length ?? 0} spelare`}
           className={`dialog-tab ${activeTab === 'pool' ? 'active' : ''}`}
           onClick={() => setActiveTab('pool')}
         >
-          {sv.menu.playerPool}
+          {sv.menu.playerPool} <span>({players?.length ?? 0})</span>
         </button>
       </div>
 
       {activeTab === 'edit' && (
-        <div style={{ padding: 16 }}>
+        <PlayerEntryForm
+          id={formId}
+          player={editPlayer}
+          enabled={canAdd}
+          pending={addPlayer.isPending}
+          setNameError={setNameError}
+          destination={destination}
+          otherGroups={alsoRegister ? assignedTo(editPlayer) : undefined}
+          save={(callbacks) => addPlayer.mutate(editPlayer, callbacks)}
+          onAdded={(quick) => {
+            handleNew()
+            if (!quick) setActiveTab('pool')
+          }}
+        >
+          {isNew && tournament && (
+            <label className="player-entry-choice" title={locked ? BERGER_ADD_BLOCKED : undefined}>
+              <input
+                type="checkbox"
+                checked={alsoRegister}
+                disabled={locked && !alsoRegister}
+                onChange={(e) => setAlsoRegister(e.target.checked)}
+              />
+              Anmäl även till {tournamentLabel(tournament)}
+            </label>
+          )}
           <PlayerEditor
             player={editPlayer}
             clubs={clubs || []}
@@ -265,7 +291,7 @@ export function PlayerPoolDialog({ open, onClose }: Props) {
           >
             {sv.player.poolNote}
           </div>
-        </div>
+        </PlayerEntryForm>
       )}
 
       {activeTab === 'pool' && (
