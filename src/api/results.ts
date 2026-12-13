@@ -1,4 +1,4 @@
-import type { GameDto, SetResultRequest } from '../types/api'
+import type { GameDto, SetResultRequest, UpdateBoardOptions } from '../types/api'
 import { getActiveDataProvider, getDataProvider } from './active-provider'
 import { createCommandDeps, handleSetResult, ResultConflictError } from './result-command'
 import { getDatabaseService, withSave } from './service-provider'
@@ -99,6 +99,7 @@ export async function updateGameLocal(
   boardNr: number,
   whitePlayerId: number | null,
   blackPlayerId: number | null,
+  options?: UpdateBoardOptions,
 ): Promise<void> {
   return withSave(
     () =>
@@ -108,6 +109,7 @@ export async function updateGameLocal(
         boardNr,
         whitePlayerId,
         blackPlayerId,
+        options,
       ),
     'Uppdatera bord',
     `Bord ${boardNr}`,
@@ -169,6 +171,7 @@ export async function updateGame(
   boardNr: number,
   whitePlayerId: number | null,
   blackPlayerId: number | null,
+  options?: UpdateBoardOptions,
 ): Promise<void> {
   return getDataProvider().results.updateGame(
     tournamentId,
@@ -176,5 +179,6 @@ export async function updateGame(
     boardNr,
     whitePlayerId,
     blackPlayerId,
+    options,
   )
 }

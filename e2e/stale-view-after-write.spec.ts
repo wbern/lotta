@@ -152,12 +152,15 @@ test('deleting every board of the only round clears the round from the status ba
   await expect(dialog.getByTestId('remove-player')).toBeEnabled()
 })
 
-test('swapping colours with Editera bord updates Ställning', async ({ page }) => {
+test('swapping colours can preserve player points or clear them from Ställning', async ({
+  page,
+}) => {
   const { tid, $, round } = await setup(page, { name: 'Färgbyte' })
   const board1 = round.games.find((g: { boardNr: number }) => g.boardNr === 1)
   const white = board1.whitePlayer
   const black = board1.blackPlayer
-  await $.put(`/api/tournaments/${tid}/rounds/1/games/1/result`, { resultType: 'WHITE_WIN' })
+  const resultPath = `/api/tournaments/${tid}/rounds/1/games/1/result`
+  await $.put(resultPath, { resultType: 'WHITE_WIN_WO' })
   await page.reload()
   await waitForApi(page)
   await selectTournament(page, 'Färgbyte')
@@ -166,23 +169,38 @@ test('swapping colours with Editera bord updates Ställning', async ({ page }) =
   // board is edited.
   await page.locator('tr[data-board-nr="1"]').first().locator('td').first().click()
   await openTab(page, 'Ställning')
-  const leader = table(page).locator('tbody tr').first()
-  await expect(leader).toContainText(white.name)
+  const whiteScore = table(page)
+    .locator('tbody tr')
+    .filter({ hasText: white.name })
+    .locator('td.score-cell')
+    .first()
+  await expect(whiteScore).toHaveText('1')
 
-  await page.getByTestId('menu-bar').getByRole('button', { name: 'Lotta', exact: true }).click()
-  await page.getByTestId('menu-dropdown').getByText('Editera bord').click()
   const dialog = page.getByTestId('dialog-overlay')
-  const [whiteSelect, blackSelect] = [
-    dialog.locator('select').nth(0),
-    dialog.locator('select').nth(1),
-  ]
-  await blackSelect.selectOption('')
-  await whiteSelect.selectOption({ label: black.name })
-  await blackSelect.selectOption({ label: white.name })
-  await dialog.getByRole('button', { name: 'Ok' }).click()
-  await expect(dialog).not.toBeVisible()
+  async function beginSwap() {
+    await page.getByTestId('menu-bar').getByRole('button', { name: 'Lotta', exact: true }).click()
+    await page.getByTestId('menu-dropdown').getByText('Editera bord').click()
+    await dialog.getByRole('button', { name: 'Byt färg' }).click()
+    await dialog.getByRole('button', { name: 'Ok' }).click()
+  }
 
-  await expect(leader).toContainText(black.name)
+  await beginSwap()
+  await dialog.getByRole('button', { name: 'Behåll spelarnas poäng' }).click()
+  await expect(dialog).not.toBeVisible()
+  const afterSwap = await $.get(`/api/tournaments/${tid}/rounds/1`)
+  expect(afterSwap.games[0]).toMatchObject({
+    whitePlayer: { id: black.id, lotNr: black.lotNr },
+    blackPlayer: { id: white.id, lotNr: white.lotNr },
+    resultType: 'BLACK_WIN_WO',
+    whiteScore: 0,
+    blackScore: 1,
+  })
+  await expect(whiteScore).toHaveText('1')
+
+  await beginSwap()
+  await dialog.getByRole('button', { name: 'Nollställ resultatet' }).click()
+  await expect(dialog).not.toBeVisible()
+  await expect(whiteScore).toHaveText('0')
 })
 
 test('changing a Schack4an class size updates Schack4an-ställning', async ({ page }) => {

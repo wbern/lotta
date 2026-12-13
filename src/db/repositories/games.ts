@@ -7,6 +7,7 @@ import type {
   ResultType,
   RoundDto,
   SetResultRequest,
+  UpdateBoardOptions,
 } from '../../types/api.ts'
 import { formatPlayerName, getPlayerPresentation } from '../format-name.ts'
 
@@ -258,12 +259,81 @@ export class GameRepository {
     boardNr: number,
     whitePlayerId: number | null,
     blackPlayerId: number | null,
+    options?: UpdateBoardOptions,
   ): void {
+    const game = this.getRound(tournamentId, roundNr)?.games.find((g) => g.boardNr === boardNr)
+    if (!game) throw new Error('Bordet finns inte längre.')
+
+    const currentWhite = game.whitePlayer?.id ?? null
+    const currentBlack = game.blackPlayer?.id ?? null
+    const expected = options?.expected
+    if (
+      expected &&
+      (expected.whitePlayerId !== currentWhite ||
+        expected.blackPlayerId !== currentBlack ||
+        expected.resultType !== game.resultType ||
+        expected.whiteScore !== game.whiteScore ||
+        expected.blackScore !== game.blackScore)
+    ) {
+      throw new Error('Bordet har ändrats. Kontrollera de aktuella spelarna och resultatet.')
+    }
+    if (whitePlayerId === currentWhite && blackPlayerId === currentBlack) return
+
+    const swap =
+      currentWhite !== null &&
+      currentBlack !== null &&
+      whitePlayerId === currentBlack &&
+      blackPlayerId === currentWhite
+    const scored = game.resultType !== 'NO_RESULT' || game.whiteScore !== 0 || game.blackScore !== 0
+    const preserve = options?.result === 'preserve' && swap
+    if (scored && !preserve && options?.result !== 'reset') {
+      throw new Error('Bekräfta hur resultatet ska hanteras innan du ändrar spelarna.')
+    }
+
+    const lotNr = (id: number | null) => {
+      if (id === null) return 0
+      if (id === game.whitePlayer?.id) return game.whitePlayer.lotNr
+      if (id === game.blackPlayer?.id) return game.blackPlayer.lotNr
+      return this.findPlayerLotNr(tournamentId, roundNr, id)
+    }
+    const reversedResults: Partial<Record<ResultType, ResultType>> = {
+      WHITE_WIN: 'BLACK_WIN',
+      BLACK_WIN: 'WHITE_WIN',
+      WHITE_WIN_WO: 'BLACK_WIN_WO',
+      BLACK_WIN_WO: 'WHITE_WIN_WO',
+    }
+    const result = preserve ? (reversedResults[game.resultType] ?? game.resultType) : 'NO_RESULT'
     this.db.run(
-      `UPDATE tournamentgames SET whiteplayer = ?, blackplayer = ?
+      `UPDATE tournamentgames SET whiteplayer = ?, blackplayer = ?,
+         whiteplayerlotnr = ?, blackplayerlotnr = ?, resulttype = ?, whitescore = ?, blackscore = ?
        WHERE tournament = ? AND round = ? AND boardnr = ?`,
-      [whitePlayerId, blackPlayerId, tournamentId, roundNr, boardNr],
+      [
+        whitePlayerId,
+        blackPlayerId,
+        lotNr(whitePlayerId),
+        lotNr(blackPlayerId),
+        RESULT_TYPES.indexOf(result),
+        preserve ? game.blackScore : 0,
+        preserve ? game.whiteScore : 0,
+        tournamentId,
+        roundNr,
+        boardNr,
+      ],
     )
+  }
+
+  private findPlayerLotNr(tournamentId: number, roundNr: number, playerId: number): number {
+    const result = this.db.exec(
+      `SELECT CASE WHEN whiteplayer = ? THEN whiteplayerlotnr ELSE blackplayerlotnr END AS lotnr
+       FROM tournamentgames
+       WHERE tournament = ? AND (whiteplayer = ? OR blackplayer = ?)
+         AND lotnr > 0
+       ORDER BY round > ?, ABS(round - ?), boardnr
+       LIMIT 1`,
+      [playerId, tournamentId, playerId, playerId, roundNr, roundNr],
+    )
+    // Match the unassigned lot number used by the tournament roster.
+    return (result[0]?.values[0][0] as number | undefined) ?? 2147483647
   }
 
   getNextBoardNr(tournamentId: number, roundNr: number): number {

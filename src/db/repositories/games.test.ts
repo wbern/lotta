@@ -83,6 +83,77 @@ describe('GameRepository', () => {
     expect(updated.resultDisplay).toBe('½-½')
   })
 
+  it.each([
+    ['WHITE_WIN', 'BLACK_WIN'],
+    ['BLACK_WIN', 'WHITE_WIN'],
+    ['WHITE_WIN_WO', 'BLACK_WIN_WO'],
+    ['BLACK_WIN_WO', 'WHITE_WIN_WO'],
+    ['DRAW', 'DRAW'],
+    ['DOUBLE_WO', 'DOUBLE_WO'],
+  ] as const)('preserves scores for each player when swapping %s', (before, after) => {
+    games.insertGame(tournamentId, 1, 1, whitePlayerId, blackPlayerId, 8, 3)
+    games.setResult(tournamentId, 1, 1, {
+      resultType: before,
+      whiteScore: 0.75,
+      blackScore: 0.25,
+    })
+
+    expect(() => games.updateGame(tournamentId, 1, 1, blackPlayerId, whitePlayerId)).toThrow()
+    games.updateGame(tournamentId, 1, 1, blackPlayerId, whitePlayerId, { result: 'preserve' })
+
+    expect(games.getRound(tournamentId, 1)!.games[0]).toMatchObject({
+      resultType: after,
+      whiteScore: 0.25,
+      blackScore: 0.75,
+      whitePlayer: { id: blackPlayerId, lotNr: 3 },
+      blackPlayer: { id: whitePlayerId, lotNr: 8 },
+    })
+  })
+
+  it('requires reset when a scored board gets a different player and uses their own lot number', () => {
+    games.insertGame(tournamentId, 1, 1, whitePlayerId, null, 8)
+    games.insertGame(tournamentId, 2, 1, null, blackPlayerId, 0, 3)
+    games.setResult(tournamentId, 1, 1, { resultType: 'WHITE_WIN_WO' })
+
+    expect(() => games.updateGame(tournamentId, 1, 1, blackPlayerId, null)).toThrow()
+    expect(() =>
+      games.updateGame(tournamentId, 1, 1, blackPlayerId, null, { result: 'preserve' }),
+    ).toThrow()
+    expect(games.getRound(tournamentId, 1)!.games[0].resultType).toBe('WHITE_WIN_WO')
+
+    games.updateGame(tournamentId, 1, 1, blackPlayerId, null, { result: 'reset' })
+
+    expect(games.getRound(tournamentId, 1)!.games[0]).toMatchObject({
+      resultType: 'NO_RESULT',
+      whiteScore: 0,
+      blackScore: 0,
+      whitePlayer: { id: blackPlayerId, lotNr: 3 },
+    })
+  })
+
+  it('rejects a confirmed edit when the recorded score changes before saving', () => {
+    games.insertGame(tournamentId, 1, 1, whitePlayerId, blackPlayerId, 8, 3)
+    const game = games.setResult(tournamentId, 1, 1, { resultType: 'WHITE_WIN' })
+    games.setResult(tournamentId, 1, 1, { resultType: 'WHITE_WIN', whiteScore: 0.75 })
+
+    expect(() =>
+      games.updateGame(tournamentId, 1, 1, blackPlayerId, whitePlayerId, {
+        result: 'reset',
+        expected: {
+          whitePlayerId,
+          blackPlayerId,
+          resultType: game.resultType,
+          whiteScore: game.whiteScore,
+          blackScore: game.blackScore,
+        },
+      }),
+    ).toThrow()
+    expect(games.getRound(tournamentId, 1)!.games[0]).toMatchObject({
+      whiteScore: 0.75,
+      whitePlayer: { id: whitePlayerId, lotNr: 8 },
+    })
+  })
+
   it('deletes multiple games in batch', () => {
     games.insertGame(tournamentId, 1, 1, whitePlayerId, blackPlayerId)
     games.insertGame(tournamentId, 1, 2, blackPlayerId, whitePlayerId)

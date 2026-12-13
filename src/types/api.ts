@@ -102,6 +102,16 @@ export interface GameDto {
   resultDisplay: string
 }
 
+export type BoardSnapshot = Pick<GameDto, 'resultType' | 'whiteScore' | 'blackScore'> & {
+  whitePlayerId: number | null
+  blackPlayerId: number | null
+}
+
+export interface UpdateBoardOptions {
+  result?: 'preserve' | 'reset'
+  expected?: BoardSnapshot
+}
+
 export interface RoundDto {
   roundNr: number
   hasAllResults: boolean
