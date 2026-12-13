@@ -145,6 +145,24 @@ export function createSchema(db: Database): void {
   db.run(SCHEMA_SQL)
 }
 
+export function validateBackupSchema(db: Database, reference: Database): void {
+  const tableQuery =
+    "SELECT name FROM pragma_table_list WHERE schema = 'main' AND type = 'table' AND name NOT GLOB 'sqlite_*'"
+  const tables = new Set(db.exec(tableQuery)[0]?.values.map(([table]) => table))
+  const expectedTables = reference.exec(tableQuery)[0].values
+  for (const [table] of expectedTables) {
+    if (!tables.has(table)) throw new Error(`Missing table ${table}`)
+
+    const columnQuery = 'SELECT lower(name), pk FROM pragma_table_info(?)'
+    const actualColumns = new Map(
+      db.exec(columnQuery, [table])[0]?.values.map(([name, key]) => [name, key]),
+    )
+    for (const [name, key] of reference.exec(columnQuery, [table])[0].values) {
+      if (actualColumns.get(name) !== key) throw new Error(`Invalid column ${table}.${name}`)
+    }
+  }
+}
+
 function columnNames(db: Database, table: string): Set<string> {
   const cols = db.exec(`PRAGMA table_info(${table})`)
   if (!cols[0]) return new Set()

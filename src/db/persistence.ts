@@ -20,18 +20,16 @@ function openIDB(): Promise<IDBDatabase> {
 
 export async function saveDatabase(data: Uint8Array): Promise<void> {
   const db = await openIDB()
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite')
-    tx.objectStore(STORE_NAME).put(data, KEY)
-    tx.oncomplete = () => {
-      db.close()
-      resolve()
-    }
-    tx.onerror = () => {
-      db.close()
-      reject(tx.error)
-    }
-  })
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite')
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(tx.error ?? new DOMException('Lagringen avbröts.', 'AbortError'))
+      tx.objectStore(STORE_NAME).put(data, KEY)
+    })
+  } finally {
+    db.close()
+  }
 }
 
 export async function loadDatabase(): Promise<Uint8Array | null> {

@@ -12,6 +12,8 @@ export class EncryptedBackupError extends Error {
   }
 }
 
+let pendingRestore = Promise.resolve()
+
 export async function downloadBackup(): Promise<Blob> {
   const data = getDatabaseService().export()
   return new Blob([data.buffer as ArrayBuffer], { type: 'application/x-sqlite3' })
@@ -34,6 +36,12 @@ export async function downloadEncryptedBackup(
 }
 
 export async function restoreBackup(file: File, password?: string): Promise<void> {
+  const restore = pendingRestore.then(() => restoreBackupFile(file, password))
+  pendingRestore = restore.catch(() => {})
+  return restore
+}
+
+async function restoreBackupFile(file: File, password?: string): Promise<void> {
   const arrayBuffer = await file.arrayBuffer()
   let data: Uint8Array = new Uint8Array(arrayBuffer)
 
@@ -46,17 +54,18 @@ export async function restoreBackup(file: File, password?: string): Promise<void
 
   // Parse the file BEFORE touching the live database or the undo history:
   // a corrupt file must leave everything exactly as it was.
-  const newService = await DatabaseService.createFromData(data)
-
-  // Snapshot the current data first so the restore can be undone.
-  await pushUndoState('Före återställning', file.name)
-
+  const newService = await DatabaseService.createFromBackup(data)
   const oldService = getDatabaseService()
-  oldService.close()
-  setDatabaseService(newService)
-  await newService.save()
+  try {
+    await newService.save(() => setDatabaseService(newService))
+  } catch (error) {
+    newService.close()
+    throw error
+  }
 
-  await pushUndoState('Återställ databas', file.name)
+  await pushUndoState('Före återställning', file.name, oldService)
+  oldService.close()
+  await pushUndoState('Återställ databas', file.name, newService)
 
   void dispatchBroadcast({ kind: 'restore' }).catch((e) =>
     console.warn('P2P broadcast failed after backup restore:', e),
@@ -64,9 +73,13 @@ export async function restoreBackup(file: File, password?: string): Promise<void
 }
 
 // Like withSave: a failing undo snapshot (e.g. storage quota) must not block the restore.
-async function pushUndoState(label: string, detail: string): Promise<void> {
+async function pushUndoState(
+  label: string,
+  detail: string,
+  service: DatabaseService,
+): Promise<void> {
   try {
-    await getUndoManager().pushState(label, detail)
+    await getUndoManager().pushState(label, detail, service.export())
   } catch (e) {
     console.error('Undo snapshot failed:', e)
   }

@@ -471,7 +471,8 @@ export function AppLayout() {
         setRestoreError('')
         setShowBackupRestore(true)
       } else {
-        showActionError('Återställningsfel: ' + (err instanceof Error ? err.message : String(err)))
+        const message = actionErrorMessage(err)
+        if (message) showActionError(`Återställningsfel. ${message}`)
       }
     }
   }
@@ -484,8 +485,12 @@ export function AppLayout() {
       setPendingRestoreFile(null)
       setRestoreError('')
       navigate({ to: '/', search: { tournamentId: undefined, round: undefined, tab: currentTab } })
-    } catch {
-      setRestoreError('Fel lösenord eller skadad fil')
+    } catch (err) {
+      setRestoreError(
+        actionErrorMessage(err) === null
+          ? 'Återställningen kunde inte sparas.'
+          : 'Fel lösenord eller skadad fil',
+      )
     }
   }
 

@@ -3,6 +3,7 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLiveStatus } from '../../hooks/useLiveStatus'
+import { emitSaveError } from '../../lib/save-error-bus'
 import { ToastProvider } from '../toast/ToastProvider'
 import { AppLayout } from './AppLayout'
 
@@ -764,9 +765,7 @@ describe('AppLayout restore confirmation', () => {
     expect(latestRestoreDialog()?.open).toBe(false)
   })
 
-  it('given an encrypted backup is picked, when the restore needs a password, then the password dialog opens', async () => {
-    const backupApi = await import('../../api/backup')
-    vi.mocked(backupApi.restoreBackup).mockRejectedValueOnce(new backupApi.EncryptedBackupError())
+  async function pickBackup(file: File) {
     render(
       <ToastProvider>
         <AppLayout />
@@ -775,15 +774,49 @@ describe('AppLayout restore confirmation', () => {
     const fileInput = document.querySelector(
       'input[type="file"][accept*=".sqlite"]',
     ) as HTMLInputElement
-    const file = new File(['x'], 'backup.sqlite.enc')
     Object.defineProperty(fileInput, 'files', { value: [file], configurable: true })
 
     await act(async () => {
       fileInput.dispatchEvent(new Event('change', { bubbles: true }))
     })
+  }
+
+  it('given an encrypted backup is picked, when the restore needs a password, then the password dialog opens', async () => {
+    const backupApi = await import('../../api/backup')
+    vi.mocked(backupApi.restoreBackup).mockRejectedValueOnce(new backupApi.EncryptedBackupError())
+    const file = new File(['x'], 'backup.sqlite.enc')
+    await pickBackup(file)
 
     expect(backupApi.restoreBackup).toHaveBeenCalledWith(file)
     expect(backupRestoreDialogProps.open).toBe(true)
+  })
+
+  it('does not duplicate the shared save error toast after a restore fails to persist', async () => {
+    const { restoreBackup } = await import('../../api/backup')
+    const error = new Error('Storage full')
+    emitSaveError(error)
+    vi.mocked(restoreBackup).mockRejectedValueOnce(error)
+    await pickBackup(new File(['x'], 'backup.sqlite'))
+
+    expect(screen.queryByTestId('toast')).toBeNull()
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it('reports a storage error inside the encrypted restore dialog if persistence fails', async () => {
+    const { restoreBackup, EncryptedBackupError } = await import('../../api/backup')
+    const error = new Error('Storage full')
+    emitSaveError(error)
+    vi.mocked(restoreBackup)
+      .mockRejectedValueOnce(new EncryptedBackupError())
+      .mockRejectedValueOnce(error)
+    await pickBackup(new File(['x'], 'backup.sqlite.enc'))
+    await act(async () => {
+      await (backupRestoreDialogProps.onSubmit as (password: string) => Promise<void>)('secret')
+    })
+
+    expect(backupRestoreDialogProps.open).toBe(true)
+    expect(backupRestoreDialogProps.error).toBe('Återställningen kunde inte sparas.')
+    expect(mockNavigate).not.toHaveBeenCalled()
   })
 })
 
