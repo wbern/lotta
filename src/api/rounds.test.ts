@@ -169,6 +169,30 @@ describe.each(PROVIDERS)('rounds API (%s)', (_name, factory) => {
     }
   })
 
+  it.each([
+    2, 3, 4,
+  ])('Berger pairs exactly %i configured rounds for three players', async (nrOfRounds) => {
+    const t = await provider.tournaments.get(tournamentId)
+    await provider.tournaments.update(tournamentId, {
+      ...t,
+      startDate: undefined,
+      endDate: undefined,
+      pairingSystem: 'Berger',
+      nrOfRounds,
+    })
+    for (const firstName of ['Ada', 'Bea', 'Cia']) {
+      await provider.tournamentPlayers.add(tournamentId, { firstName })
+    }
+    await provider.rounds.pairNext(tournamentId)
+    const rounds = await provider.rounds.list(tournamentId)
+    expect(rounds).toHaveLength(nrOfRounds)
+    for (const round of rounds) {
+      const byes = round.games.filter((game) => !game.whitePlayer || !game.blackPlayer)
+      expect(byes).toHaveLength(1)
+      expect(byes[0].resultType).toBe(byes[0].whitePlayer ? 'WHITE_WIN_WO' : 'BLACK_WIN_WO')
+    }
+  })
+
   it('Berger throws if rounds already exist', async () => {
     const bergerT = await provider.tournaments.create({
       name: 'Berger2',

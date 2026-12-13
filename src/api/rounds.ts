@@ -1,6 +1,12 @@
 import type { PairingGame, PairingPlayerInfo } from '../domain/pairing'
 import { preparePairing } from '../domain/pairing'
-import { pairBergerRound } from '../domain/pairing-berger'
+import {
+  BERGER_CLUB_RESTRICTION,
+  bergerRoundCounts,
+  hasBergerClubConflict,
+  isBergerPlayerActive,
+  pairBergerRound,
+} from '../domain/pairing-berger'
 import type { MonradGameHistory, MonradPlayerInfo } from '../domain/pairing-monrad'
 import type { NordicPlayerInfo } from '../domain/pairing-nordic'
 import { PairingAlternative, type PairingProposal } from '../domain/pairing-proposal'
@@ -110,10 +116,13 @@ export async function pairNextRoundLocal(tournamentId: number): Promise<RoundDto
 
   // Berger is a deterministic round-robin; keep the legacy synchronous path.
   // Note: Berger has its own bye logic (every player byes exactly once across
-  // an N-1 rotation in odd-N), so the late-add bye protection further down
+  // a full cycle in an odd field), so the late-add bye protection further down
   // does NOT apply here. Late-adds to a Berger tournament are blocked at the
   // repository layer (see tournamentplayers.assertCanAdd).
   if (tournament.pairingSystem === 'Berger') {
+    if (roundsPlayed === 0 && hasBergerClubConflict(tournament)) {
+      throw new Error(BERGER_CLUB_RESTRICTION)
+    }
     return withSave(
       () => pairBerger(tournamentId, tournament, pairingPlayers, roundsPlayed),
       'Lotta rond',
@@ -475,17 +484,13 @@ function pairBerger(
     throw new Error('Det finns redan lottade ronder! Berger lottar alla ronder i ett svep!')
   }
 
-  // Filter withdrawn (for first round, nobody should be withdrawn, but check anyway)
-  const activePlayers = players.filter(
-    (p) => p.withdrawnFromRound === -1 || 1 < p.withdrawnFromRound,
-  )
+  const activePlayers = players.filter(isBergerPlayerActive)
 
   if (activePlayers.length < 2) {
     throw new Error('Lägg till några spelare först!')
   }
 
-  // Berger requires nrOfRounds >= players.size() - 1
-  const minRounds = activePlayers.length - 1
+  const { minimum: minRounds } = bergerRoundCounts(activePlayers.length)
   if (tournament.nrOfRounds < minRounds) {
     throw new Error(
       `För att lotta en Berger-turnering med ${activePlayers.length} spelare krävs minst ${minRounds} ronder.`,

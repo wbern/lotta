@@ -9,6 +9,7 @@ interface TournamentLockInput {
 }
 
 export type LockableField =
+  | 'nrOfRounds'
   | 'pairingSystem'
   | 'initialPairing'
   | 'compensateWeakPlayerPP'
@@ -31,14 +32,18 @@ export const BERGER_ADD_BLOCKED =
   'I en Berger-turnering måste alla spelare läggas till innan lottning. ' +
   'Ångra lottning för att lägga till spelare.'
 
-export function isFieldLocked(_field: LockableField, state: TournamentLockState): boolean {
-  return state !== 'draft'
+export function isFieldLocked(
+  field: LockableField,
+  state: TournamentLockState,
+  pairingSystem?: string,
+): boolean {
+  return state !== 'draft' && (field !== 'nrOfRounds' || pairingSystem === 'Berger')
 }
 
 /**
  * Repository enforcement of the lock, as a single ordered list (ADR-0004) rather
  * than ad-hoc per-field checks. Each guard reports whether a locked field changed
- * and the message to reject with. nrOfRounds (decrease-only) and selectedTiebreaks
+ * and the message to reject with. The round-count floor and selectedTiebreaks
  * (order compare) have their own checks in the repo as they are not simple
  * equality. Adding a locked field is a one-line addition here.
  */
@@ -56,6 +61,13 @@ export const LOCK_GUARDS: {
   {
     changed: (c, r) => c.pairingSystem !== r.pairingSystem,
     message: 'Kan inte ändra lottningssystem efter att rond 1 har lottats.',
+  },
+  {
+    changed: (c, r) =>
+      isFieldLocked('nrOfRounds', tournamentLockState(c), c.pairingSystem) &&
+      c.nrOfRounds !== r.nrOfRounds,
+    message:
+      'Kan inte ändra antal ronder i en Berger-turnering efter lottning. Ångra lottningen för att ändra antalet.',
   },
   {
     changed: (c, r) => c.initialPairing !== r.initialPairing,
