@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
@@ -8,6 +9,7 @@ import { viteStaticCopy } from 'vite-plugin-static-copy'
 import { defineConfig } from 'vitest/config'
 import { buildReleases, type RawCommit, type ReleaseTag } from './src/build/changelog-build'
 import { rollbackBuildConfig } from './src/build/rollback-config'
+import { SCHEMA_SQL } from './src/db/schema'
 import type { ChangelogRelease } from './src/domain/changelog'
 
 function git(cmd: string): string {
@@ -18,6 +20,10 @@ function git(cmd: string): string {
   }
 }
 
+// Fingerprint only the shipped table definitions, never a user's database.
+const schemaHash = createHash('sha256')
+  .update(SCHEMA_SQL.trim().replaceAll('\r\n', '\n'))
+  .digest('hex')
 const commitHash = git('rev-parse --short HEAD')
 const commitDate = git('log -1 --format=%ci')
 const gitTag = git('describe --tags --abbrev=0')
@@ -34,7 +40,12 @@ function writePublicFile(name: string, data: string): void {
 }
 
 function generateVersionJson(): Plugin {
-  const versionData = JSON.stringify({ hash: commitHash, date: commitDate, tag: gitTag })
+  const versionData = JSON.stringify({
+    hash: commitHash,
+    date: commitDate,
+    tag: gitTag,
+    schemaHash,
+  })
   writePublicFile('version.json', versionData)
   return {
     name: 'generate-version-json',
@@ -136,6 +147,7 @@ export default defineConfig({
     },
   },
   define: {
+    __SCHEMA_HASH__: JSON.stringify(schemaHash),
     __COMMIT_HASH__: JSON.stringify(commitHash),
     __COMMIT_DATE__: JSON.stringify(commitDate),
     __GIT_TAG__: JSON.stringify(gitTag),

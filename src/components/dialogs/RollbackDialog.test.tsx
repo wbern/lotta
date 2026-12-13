@@ -63,23 +63,47 @@ describe('RollbackDialog', () => {
     // the user their current data is untouched but also invisible from there.
     expect(warning.textContent).toMatch(/egen databas/i)
     // And point them at the backup → import escape hatch if they want to
-    // bring data across, with a clear "own risk" caveat.
+    // bring data across, with a caveat even for matching schemas.
     expect(warning.textContent).toMatch(/säkerhetskopia/i)
     expect(warning.textContent).toMatch(/importera/i)
-    expect(warning.textContent).toMatch(/egen risk/i)
+    expect(warning.textContent).toMatch(/tolka uppgifter annorlunda/i)
+    expect(warning.textContent).toContain(__SCHEMA_HASH__.slice(0, 8))
   })
 
-  it('invokes onSwitch with the target version when the switch button is clicked', async () => {
+  it('switches directly when the full schema hashes match', async () => {
     vi.mocked(globalThis.fetch).mockResolvedValue(
-      new Response(JSON.stringify({ versions: [{ version: '1.0.0', date: null, hash: null }] }), {
-        status: 200,
-      }),
+      Response.json({ versions: [{ version: '1.2.0', hash: 'abc', schemaHash: __SCHEMA_HASH__ }] }),
     )
     const onSwitch = vi.fn()
     renderDialog({ onSwitch })
-    await screen.findByTestId('rollback-version-1.0.0')
+    const row = await screen.findByTestId('rollback-version-1.2.0')
+    expect(row.textContent).toContain('Samma format')
+    expect(row.textContent).toContain(__SCHEMA_HASH__.slice(0, 8))
+    fireEvent.click(screen.getByTestId('rollback-switch-1.2.0'))
+    expect(onSwitch).toHaveBeenCalledWith('1.2.0')
+  })
 
-    fireEvent.click(screen.getByTestId('rollback-switch-1.0.0'))
-    expect(onSwitch).toHaveBeenCalledWith('1.0.0')
+  it.each([
+    [undefined, 'Okänt format'],
+    ['broken', 'Okänt format'],
+    [__SCHEMA_HASH__.slice(0, 8) + '0'.repeat(56), 'Annat format'],
+  ])('asks before switching to schema %s and lets the user cancel', async (schemaHash, label) => {
+    vi.mocked(globalThis.fetch).mockResolvedValue(
+      Response.json({ versions: [{ version: '1.0.0', hash: __SCHEMA_HASH__, schemaHash }] }),
+    )
+    const onSwitch = vi.fn()
+    const onClose = vi.fn()
+    renderDialog({ onSwitch, onClose })
+    const row = await screen.findByTestId('rollback-version-1.0.0')
+    expect(row.textContent).toContain(label)
+    const button = screen.getByTestId('rollback-switch-1.0.0')
+    fireEvent.click(button)
+    expect(onSwitch).not.toHaveBeenCalled()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.queryByText('Byt ändå')).toBeNull()
+    fireEvent.click(button)
+    fireEvent.click(screen.getByText('Byt ändå'))
+    expect(onSwitch).toHaveBeenCalledExactlyOnceWith('1.0.0')
   })
 })

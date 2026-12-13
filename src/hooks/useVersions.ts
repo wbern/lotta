@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
-interface VersionEntry {
+export interface VersionEntry {
+  schemaHash?: string | null
   version: string
   date: string | null
   hash: string | null

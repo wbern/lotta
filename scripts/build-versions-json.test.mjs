@@ -21,8 +21,8 @@ describe('buildVersionsJson', () => {
       ]),
     ).toEqual({
       versions: [
-        { version: '1.2.4', date: '2026-03-25', hash: 'def5678' },
-        { version: '1.2.3', date: '2026-03-10', hash: 'abc1234' },
+        { version: '1.2.4', date: '2026-03-25', hash: 'def5678', schemaHash: null },
+        { version: '1.2.3', date: '2026-03-10', hash: 'abc1234', schemaHash: null },
       ],
     })
   })
@@ -38,7 +38,7 @@ describe('buildVersionsJson', () => {
 
   it('tolerates missing date or hash metadata', () => {
     expect(buildVersionsJson([{ version: '1.0.0' }])).toEqual({
-      versions: [{ version: '1.0.0', date: null, hash: null }],
+      versions: [{ version: '1.0.0', date: null, hash: null, schemaHash: null }],
     })
   })
 })
@@ -80,6 +80,40 @@ describe('build-versions-json CLI', () => {
       expect(entry.date).toBeNull()
       expect(entry.hash).toBeNull()
     }
+  })
+
+  it('reads build metadata and fingerprints old SQL templates without executing bundles', () => {
+    const out = join(work, 'versions.json')
+    const schema = readFileSync(new URL('../src/db/schema.ts', import.meta.url), 'utf8').split(
+      '`',
+    )[1]
+    for (const version of ['1', '2', '3', '4'])
+      mkdirSync(join(work, 'v', version, 'assets'), { recursive: true })
+    writeFileSync(
+      join(work, 'v', '1', 'assets', 'index.js'),
+      'throw Error();const x=`' + schema + '`',
+    )
+    writeFileSync(
+      join(work, 'v', '2', 'assets', 'index.js'),
+      'const x=`' + schema.replace('chess4members', 'oldfield') + '`',
+    )
+    writeFileSync(
+      join(work, 'v', '3', 'version.json'),
+      JSON.stringify({ schemaHash: 'a'.repeat(64) }),
+    )
+    writeFileSync(
+      join(work, 'v', '4', 'version.json'),
+      JSON.stringify({ hash: 'a'.repeat(64), schemaHash: 'invalid' }),
+    )
+    run(['--from-dir', work, '--out', out])
+    const hashes = Object.fromEntries(
+      JSON.parse(readFileSync(out, 'utf8')).versions.map((v) => [v.version, v.schemaHash]),
+    )
+    expect(hashes['1']).toBe(__SCHEMA_HASH__)
+    expect(hashes['2']).toMatch(/^[a-f0-9]{64}$/)
+    expect(hashes['2']).not.toBe(hashes['1'])
+    expect(hashes['3']).toBe('a'.repeat(64))
+    expect(hashes['4']).toBeNull()
   })
 
   it('exits with an error when required flags are missing', () => {

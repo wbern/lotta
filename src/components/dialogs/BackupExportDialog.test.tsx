@@ -135,6 +135,16 @@ describe('BackupExportDialog', () => {
     expect(checkbox.checked).toBe(false)
   })
 
+  it('distinguishes the Java desktop export from all web backups', () => {
+    render(<BackupExportDialog open onClose={vi.fn()} onExport={vi.fn()} />)
+    const java = screen.getByLabelText('Anpassa för Lottas skrivbordsprogram (Java)')
+    expect(screen.getByText(/Lämna avmarkerad för alla webbversioner/)).toBeDefined()
+    fireEvent.click(java)
+    expect(screen.getByText(/sent tillkomna spelare/)).toBeDefined()
+    fireEvent.click(screen.getByTestId('encrypt-checkbox'))
+    expect(screen.getByText(/Avmarkera kryptering/)).toBeDefined()
+  })
+
   it('restores the legacy-compat checkbox state from localStorage on open', () => {
     localStorage.setItem('lotta:backup-export:legacy-compat', 'true')
     render(<BackupExportDialog open onClose={vi.fn()} onExport={vi.fn()} />)

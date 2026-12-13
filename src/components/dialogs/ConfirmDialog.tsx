@@ -6,6 +6,7 @@ interface Props {
   open: boolean
   title: string
   message: string
+  width?: number
   confirmText?: string
   confirmLabel?: string
   cancelLabel?: string
@@ -17,6 +18,7 @@ export function ConfirmDialog({
   open,
   title,
   message,
+  width,
   confirmText,
   confirmLabel = 'OK',
   cancelLabel = sv.common.cancel,
@@ -34,6 +36,7 @@ export function ConfirmDialog({
   return (
     <Dialog
       title={title}
+      width={width}
       open={open}
       onClose={onCancel}
       footer={
