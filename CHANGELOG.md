@@ -1,3 +1,10 @@
+## [1.27.2](https://github.com/wbern/lotta/compare/v1.27.1...v1.27.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **ui:** align form controls and keep mobile player actions visible ([535132c](https://github.com/wbern/lotta/commit/535132cff5c8870374d586cb7d923ddee12c9edb))
+
 ## [1.27.1](https://github.com/wbern/lotta/compare/v1.27.0...v1.27.1) (2026-12-13)
 
 
