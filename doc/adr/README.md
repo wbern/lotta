@@ -32,6 +32,7 @@ adr-lint --branch
 | 0005 | Global keyboard handlers are modal-aware               | accepted | `src/components/dialogs/Dialog.tsx`, `useKeyboardShortcuts.ts`, `PairingsTab.tsx` | —             |
 | 0006 | Scoring system is independent of the Schackfyran format | accepted | `src/domain/scoring.ts`, `standings.ts`, `tournament-lock.ts`, `TournamentDialog.tsx` | —         |
 | 0007 | Readers are notified of every write by the persistence layer | accepted | `database-service.ts`, `src/lib/*-bus.ts`, `query-client.ts`, `src/api/**`, `src/hooks/**`, `src/components/**/*.tsx` | — |
+| 0008 | Ban decorative dot separators and em dashes in UI copy | accepted | `src/**/*.ts`, `src/**/*.tsx`, `src/**/*.css`, `**/*.html` | |
 
 ## Conventions
 

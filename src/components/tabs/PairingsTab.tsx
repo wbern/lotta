@@ -19,6 +19,7 @@ import { EmptyState } from '../EmptyState'
 import { useToast } from '../toast/useToast'
 
 interface Props {
+  roundGuide?: React.ReactNode
   tournamentId: number
   round: number | undefined
   rounds: RoundDto[]
@@ -54,6 +55,7 @@ export function PairingsTab({
   tournamentId,
   round,
   rounds,
+  roundGuide,
   selectedBoards,
   onSelectedBoardsChange,
   onDeleteSelected,
@@ -235,7 +237,11 @@ export function PairingsTab({
   }
 
   if (!roundNr) {
-    return <EmptyState icon="pawn" title={sv.common.noRoundPaired} />
+    return (
+      <EmptyState icon="pawn" title={sv.common.noRoundPaired}>
+        {roundGuide}
+      </EmptyState>
+    )
   }
 
   if (games.length === 0) {

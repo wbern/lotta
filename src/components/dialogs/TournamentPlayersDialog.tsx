@@ -19,6 +19,7 @@ import { useTransientSuccess } from '../../hooks/useTransientSuccess'
 import { actionErrorMessage } from '../../lib/save-error-bus'
 import { sv } from '../../lib/swedish-text'
 import type { PlayerDto } from '../../types/api'
+import { RoundGuide } from '../RoundGuide'
 import { SortableHeader } from '../SortableHeader'
 import { useToast } from '../toast/useToast'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -358,6 +359,7 @@ export function TournamentPlayersDialog({ open, tournamentId, tournamentName, on
           >
             {sv.menu.playerPool}
           </button>
+          {tournament && !pastDraft && <RoundGuide tournament={tournament} />}
         </div>
 
         {activeTab === 'edit' && (

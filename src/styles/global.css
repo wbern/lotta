@@ -3368,3 +3368,110 @@ button.btn-danger {
     display: none;
   }
 }
+
+.round-guide {
+  align-self: center;
+  background: var(--color-badge-viewer-bg);
+  color: var(--color-badge-viewer-text);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  font: inherit;
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  padding: 3px 9px;
+  white-space: nowrap;
+  flex: none;
+  cursor: pointer;
+}
+.dialog-tabs .round-guide {
+  margin: auto 10px auto auto;
+}
+.round-guide.warning {
+  background: var(--color-banner-warning-bg);
+  color: var(--color-banner-warning-text);
+  border-color: var(--color-status-warning);
+}
+.round-guide-panel {
+  background: var(--color-surface);
+  color: var(--color-text);
+  margin: auto;
+  width: min(390px, 90vw);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 18px;
+  text-align: left;
+  box-shadow: 0 6px 24px var(--color-shadow);
+  line-height: 1.5;
+}
+.round-guide-panel fieldset {
+  margin: 10px 0 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+.round-guide-panel legend,
+.round-guide-panel p {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  margin-bottom: 5px;
+}
+.round-guide-panel label {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px solid var(--color-border-light);
+}
+.round-guide-panel label span {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.round-guide-panel label:has(:disabled) {
+  opacity: 0.6;
+}
+.round-guide-panel [role="alert"] {
+  color: var(--color-danger);
+}
+.round-guide-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.dialog-tabs:has(.round-guide) {
+  container-type: inline-size;
+}
+@container (max-width: 630px) {
+  .dialog-tabs .round-guide {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--border-radius);
+    touch-action: manipulation;
+  }
+  .dialog-tabs .round-guide:hover {
+    border-color: currentColor;
+  }
+  .dialog-tabs .round-guide span {
+    display: none;
+  }
+  .dialog-tabs .round-guide::after {
+    content: "i";
+    font-weight: 800;
+    font-size: 1.125rem;
+    line-height: 1;
+  }
+}
+
+.pairing-proposal h3,
+.pairing-proposal table,
+.pairing-proposal [role="status"] {
+  margin-top: 12px;
+}
+.pairing-proposal h3 {
+  margin-bottom: 4px;
+}

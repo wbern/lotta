@@ -13,6 +13,7 @@ import { PlayersTab } from '../tabs/PlayersTab'
 import { StandingsTab } from '../tabs/StandingsTab'
 
 interface Props {
+  roundGuide?: React.ReactNode
   activeTab: string
   onTabChange: (tab: string) => void
   tournamentId: number | undefined
@@ -44,6 +45,7 @@ export function TabPanel({
   round,
   onSelectRound,
   rounds,
+  roundGuide,
   selectedBoards,
   onSelectedBoardsChange,
   onDeleteSelected,
@@ -120,6 +122,7 @@ export function TabPanel({
           <>
             {activeTab === 'pairings' && (
               <PairingsTab
+                roundGuide={roundGuide}
                 tournamentId={tournamentId}
                 round={round}
                 rounds={rounds}

@@ -233,3 +233,77 @@ test.describe('Pairing edge cases', () => {
     expect(snapshot).toEqual(NS_COLOR)
   })
 })
+
+test('round guidance and explicit confirmation of a single rematch', async ({ page }) => {
+  await page.goto('/')
+  await waitForApi(page)
+  const $ = apiClient(page)
+  const { tid } = await createTournament(
+    $,
+    { name: 'Romelanda', group: 'B', pairingSystem: 'Nordisk Schweizer', nrOfRounds: 9 },
+    Array.from({ length: 6 }, (_, i) => ({
+      firstName: 'Test',
+      lastName: String(i + 1),
+      ratingI: 1800 - 50 * i,
+    })),
+  )
+  await page.reload()
+  await page
+    .getByTestId('tournament-selector')
+    .locator('select')
+    .first()
+    .selectOption({ label: 'Romelanda' })
+  const menu = page.getByTestId('menu-bar')
+  const guide = page.getByRole('button', { name: 'Max 5 ronder utan returmöten' })
+  await guide.click()
+  await expect(guide).toHaveText('Max 5 ronder')
+  await expect(page.getByText('Högst 5 ronder')).toHaveCount(2)
+  await expect(page.getByRole('radio', { name: /Nordisk Schweizer/ })).toBeChecked()
+  await page.keyboard.press('Escape')
+  await menu.getByRole('button', { name: 'Spelare', exact: true }).click()
+  await page.getByTestId('menu-dropdown').getByText('Turneringsspelare', { exact: true }).click()
+  const dialog = page.getByTestId('dialog-overlay')
+  const badge = dialog.getByRole('button', { name: 'Max 5 ronder utan returmöten' })
+  const tournament = () => $.get(`/api/tournaments/${tid}`)
+  await expect(badge).toHaveClass(/warning/)
+  await badge.click()
+  await dialog.getByRole('radio', { name: /Berger/ }).check()
+  await dialog.getByText('Spara 5 ronder').click()
+  await expect(dialog.getByRole('group', { name: 'Lottningssystem' })).toBeHidden()
+  await expect(badge).not.toHaveClass(/warning/)
+  expect(await tournament()).toMatchObject({
+    pairingSystem: 'Berger',
+    nrOfRounds: 5,
+    roundsPlayed: 0,
+  })
+  for (const system of ['Monrad', 'Nordisk Schweizer']) {
+    await badge.click()
+    await dialog.getByRole('radio', { name: new RegExp(system) }).check()
+    await dialog.getByText('Spara 5 ronder').click()
+    await expect(dialog.getByRole('group', { name: 'Lottningssystem' })).toBeHidden()
+    expect(await tournament()).toMatchObject({ pairingSystem: system, nrOfRounds: 5 })
+  }
+  await badge.click()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  for (let i = 1; i <= 3; i++) {
+    const round = await pairRound($, tid)
+    await setResultsFromScript($, tid, i, round.games, { 1: 'DRAW', 2: 'DRAW', 3: 'DRAW' })
+  }
+  await expect(guide).toHaveCount(0)
+  async function tryPair() {
+    await menu.getByRole('button', { name: 'Lotta', exact: true }).click()
+    await menu.getByText('Lotta nästa rond').click()
+    await expect(page.getByTestId('pair-error')).toContainText('1 returmöte')
+  }
+  await tryPair()
+  await dialog.getByText('Avbryt').click()
+  await tryPair()
+  await dialog.getByText('Använd förslaget').click()
+  const rounds = () => $.get(`/api/tournaments/${tid}/rounds`)
+  expect(await rounds()).toHaveLength(3)
+  await dialog.getByText('Bekräfta lottning').click()
+  await expect.poll(rounds).toHaveLength(4)
+})

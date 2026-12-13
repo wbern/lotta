@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import * as api from '../api/rounds'
+import type { PairingProposal } from '../domain/pairing-proposal'
 
 const roundKeys = {
   list: (tournamentId: number) => ['tournaments', tournamentId, 'rounds'] as const,
@@ -25,7 +26,12 @@ export function useRound(tournamentId: number | undefined, roundNr: number | und
 
 export function usePairNextRound(tournamentId: number | undefined) {
   return useMutation({
-    mutationFn: () => {
+    mutationFn: (proposal?: PairingProposal) => {
+      if (proposal) {
+        if (proposal.tournamentId !== tournamentId)
+          throw new Error('Byt tillbaka till rätt turnering.')
+        return proposal.approve()
+      }
       if (tournamentId == null) throw new Error('No tournament selected')
       return api.pairNextRound(tournamentId)
     },

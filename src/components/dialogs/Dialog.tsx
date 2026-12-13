@@ -36,7 +36,14 @@ export function Dialog({
   useEffect(() => {
     if (!open) return
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isDirty) onClose()
+      if (e.key !== 'Escape' || isDirty) return
+      // The first Escape belongs to the native popover above the dialog.
+      if (
+        globalThis.CSS?.supports?.('selector(:popover-open)') &&
+        dialogRef.current?.querySelector(':popover-open')
+      )
+        return
+      onClose()
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { PairingAlternative, type PairingProposal } from '../../domain/pairing-proposal'
 import { usePairNextRound } from '../../hooks/useRounds'
 import { sv } from '../../lib/swedish-text'
 import { Dialog } from '../dialogs/Dialog'
@@ -90,6 +91,25 @@ export function MenuBar({
   const menuRef = useRef<HTMLDivElement>(null)
   const pairMutation = usePairNextRound(tournamentId)
 
+  const [proposal, setProposal] = useState<PairingProposal>()
+  const [confirming, setConfirming] = useState(false)
+  const current =
+    proposal && proposal.tournamentId === tournamentId && !isP2PClient ? proposal : undefined
+  function dismiss() {
+    setProposal(undefined)
+    setConfirming(false)
+    setPairError('')
+  }
+  function pair(approved?: PairingProposal) {
+    dismiss()
+    pairMutation.mutate(approved, {
+      onSuccess: (round) => onPaired?.(round.roundNr),
+      onError: (err) => {
+        if (err instanceof PairingAlternative) setProposal(err.proposal)
+        setPairError(err.message)
+      },
+    })
+  }
   useEffect(() => {
     const handler = (e: PointerEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
@@ -185,20 +205,7 @@ export function MenuBar({
         </button>
         {openMenu === 'pairing' && (
           <div className="menu-dropdown" data-testid="menu-dropdown">
-            <button
-              onClick={() =>
-                action(() =>
-                  pairMutation.mutate(undefined, {
-                    onSuccess: (round) => {
-                      setPairError('')
-                      onPaired?.(round.roundNr)
-                    },
-                    onError: (err) => setPairError(err.message),
-                  }),
-                )
-              }
-              disabled={!hasTournament}
-            >
+            <button onClick={() => action(() => pair())} disabled={!hasTournament}>
               Lotta nästa rond
             </button>
             <div className="menu-separator" />
@@ -395,19 +402,78 @@ export function MenuBar({
       <PairProgressDialog open={pairMutation.isPending} />
 
       <Dialog
-        title="Kan inte lotta"
+        title={current ? 'Förslag för rond ' + current.roundNr : 'Kan inte lotta'}
         open={!!pairError}
-        onClose={() => setPairError('')}
-        width={400}
+        onClose={dismiss}
+        width={current ? 540 : 400}
         footer={
-          <button className="btn" onClick={() => setPairError('')}>
-            OK
-          </button>
+          current ? (
+            <>
+              {onEditTournament && (
+                <button
+                  className="btn"
+                  onClick={() => {
+                    dismiss()
+                    onEditTournament()
+                  }}
+                >
+                  Ändra antal ronder
+                </button>
+              )}
+              <button className="btn" onClick={dismiss}>
+                Avbryt
+              </button>
+              <button
+                className="btn btn-primary"
+                onClick={() => (confirming ? pair(current) : setConfirming(true))}
+              >
+                {confirming ? 'Bekräfta lottning' : 'Använd förslaget'}
+              </button>
+            </>
+          ) : (
+            <button className="btn" onClick={dismiss}>
+              OK
+            </button>
+          )
         }
       >
-        <p data-testid="pair-error" style={{ whiteSpace: 'pre-line' }}>
-          {pairError}
-        </p>
+        {current ? (
+          <div className="pairing-proposal" data-testid="pair-error">
+            <p>Ordinarie lottning gick inte att genomföra.</p>
+            <h3>{current.reason}</h3>
+            <p>
+              Undantaget gäller bara rond {current.roundNr}. Kontrollera att tävlingsreglerna
+              tillåter det.
+            </p>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Vit</th>
+                  <th>Svart</th>
+                  <th>Senaste möte</th>
+                </tr>
+              </thead>
+              <tbody>
+                {current.boards.map((board, index) => (
+                  <tr key={index}>
+                    <td>{board.white}</td>
+                    <td>{board.black}</td>
+                    <td>{board.previous ? <strong>Rond {board.previous}</strong> : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {confirming && (
+              <p role="status">
+                <strong>Vill du spara rond {current.roundNr} med detta undantag?</strong>
+              </p>
+            )}
+          </div>
+        ) : (
+          <p data-testid="pair-error" style={{ whiteSpace: 'pre-line' }}>
+            {pairError}
+          </p>
+        )}
       </Dialog>
 
       <Dialog

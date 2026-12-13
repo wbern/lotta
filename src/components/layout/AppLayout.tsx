@@ -33,6 +33,7 @@ import { SeedPlayersDialog } from '../dialogs/SeedPlayersDialog'
 import { SettingsDialog } from '../dialogs/SettingsDialog'
 import { TournamentDialog } from '../dialogs/TournamentDialog'
 import { TournamentPlayersDialog } from '../dialogs/TournamentPlayersDialog'
+import { RoundGuide } from '../RoundGuide'
 import { SpectatorLayout } from '../SpectatorLayout'
 import { type ShowToastInput, useToast } from '../toast/useToast'
 import { MenuBar } from './MenuBar'
@@ -564,6 +565,11 @@ export function AppLayout() {
         onSelectRound={setRound}
       />
       <TabPanel
+        roundGuide={
+          tournament && !tournament.roundsPlayed ? (
+            <RoundGuide key={tournament.id} tournament={tournament} onEdit={handleEditTournament} />
+          ) : null
+        }
         activeTab={currentTab}
         onTabChange={setTab}
         tournamentId={tournamentId}

@@ -1,8 +1,10 @@
-import type { PairingPlayerInfo } from '../domain/pairing'
+import type { PairingGame, PairingPlayerInfo } from '../domain/pairing'
 import { preparePairing } from '../domain/pairing'
 import { pairBergerRound } from '../domain/pairing-berger'
 import type { MonradGameHistory, MonradPlayerInfo } from '../domain/pairing-monrad'
 import type { NordicPlayerInfo } from '../domain/pairing-nordic'
+import { PairingAlternative, type PairingProposal } from '../domain/pairing-proposal'
+import { fewestRematches, type Meeting, pairKey, RECOVERY_LIMIT } from '../domain/pairing-recovery'
 import {
   type PairingRequest,
   PairingTimeoutError,
@@ -12,7 +14,7 @@ import { compareSwedishNames } from '../domain/player-names'
 import { getPlayerRating } from '../domain/ratings'
 import { sv } from '../lib/swedish-text'
 import type { RoundDto } from '../types/api'
-import { getDataProvider } from './active-provider'
+import { getActiveDataProvider, getDataProvider } from './active-provider'
 import { getPairingExecutor } from './pairing-executor-provider'
 import { getDatabaseService, withSave } from './service-provider'
 
@@ -120,7 +122,7 @@ export async function pairNextRoundLocal(tournamentId: number): Promise<RoundDto
     )
   }
 
-  const activePlayers = preparePairing({
+  const eligible = preparePairing({
     nrOfRounds: tournament.nrOfRounds,
     roundsPlayed,
     nextRoundNr,
@@ -129,116 +131,210 @@ export async function pairNextRoundLocal(tournamentId: number): Promise<RoundDto
     players: pairingPlayers,
   })
 
-  // Monrad round 2+: restore lot numbers from the previous round's game
-  // records rather than re-assigning by rating. NordicSchweizer always
-  // re-initializes (rating-based) regardless of round.
-  if (roundsPlayed > 0 && tournament.pairingSystem === 'Monrad') {
-    activePlayers.sort((a, b) => b.rating - a.rating)
-    restoreLotNrsFromRound(activePlayers, rounds[rounds.length - 1])
-  } else {
-    assignLotNumbers(activePlayers, tournament.initialPairing)
-  }
-
-  const playerScores = buildPlayerScores(activePlayers, rounds)
-  activePlayers.sort((a, b) => {
-    const scoreA = playerScores.get(a.id) ?? 0
-    const scoreB = playerScores.get(b.id) ?? 0
-    if (scoreA !== scoreB) return scoreB - scoreA
-    return a.lotNr - b.lotNr
-  })
-  for (let i = 0; i < activePlayers.length; i++) {
-    activePlayers[i].lotNr = i + 1
-  }
-
-  // Capture lotNrs for DB storage BEFORE bye removal: stored lotNrs
-  // must reflect the pre-removal state so subsequent rounds can restore
-  // the correct order.
-  const lotNrMap = new Map<number, number>()
-  for (const p of activePlayers) {
-    lotNrMap.set(p.id, p.lotNr)
-  }
-
-  let bye: PairingPlayerInfo | null = null
-  if (activePlayers.length % 2 === 1) {
-    bye = findByePlayer(activePlayers, rounds, nextRoundNr)
-    if (bye) {
-      const idx = activePlayers.indexOf(bye)
-      activePlayers.splice(idx, 1)
-      for (let i = 0; i < activePlayers.length; i++) {
-        activePlayers[i].lotNr = i + 1
-      }
-    }
-  }
-
   const history = buildGameHistory(rounds)
   const isNordic =
     tournament.pairingSystem === 'Nordisk Schweizer' ||
     tournament.pairingSystem === 'Nordic Schweizer'
-
-  const req: PairingRequest = isNordic
-    ? {
-        kind: 'nordic',
-        args: {
-          players: activePlayers.map<NordicPlayerInfo>((p) => ({
-            id: p.id,
-            lotNr: p.lotNr,
-            clubId: players.find((pl) => pl.id === p.id)?.clubIndex ?? 0,
-            score: playerScores.get(p.id) ?? 0,
-          })),
-          history,
-          barredPairing: tournament.barredPairing,
-          roundsPlayed,
-        },
-      }
-    : {
-        kind: 'monrad',
-        args: {
-          players: activePlayers.map<MonradPlayerInfo>((p) => ({
-            id: p.id,
-            lotNr: p.lotNr,
-            clubId: players.find((pl) => pl.id === p.id)?.clubIndex ?? 0,
-          })),
-          history,
-          barredPairing: tournament.barredPairing,
-        },
-      }
-
-  let games: { whitePlayerId: number | null; blackPlayerId: number | null }[] | null
-  try {
-    const result = await runPairingWithDeadline(getPairingExecutor(), req, PAIRING_TIMEOUT_MS)
-    games = result.games
-  } catch (err) {
-    if (err instanceof PairingTimeoutError) {
-      throw new Error(
-        'Det gick inte att lotta rundan i tid. Försök igen eller kontakta support om problemet kvarstår.',
-      )
+  const playerScores = buildPlayerScores(eligible, rounds)
+  const order = (monrad: boolean) => {
+    const activePlayers = eligible.map((p) => ({ ...p }))
+    // Monrad round 2+: restore lot numbers from the previous round's game
+    // records rather than re-assigning by rating. NordicSchweizer always
+    // re-initializes (rating-based) regardless of round.
+    if (roundsPlayed > 0 && monrad) {
+      activePlayers.sort((a, b) => b.rating - a.rating)
+      restoreLotNrsFromRound(activePlayers, rounds[rounds.length - 1])
+    } else {
+      assignLotNumbers(activePlayers, tournament.initialPairing)
     }
-    throw err
-  }
 
-  if (!games) {
-    throw new Error(pairingImpossibleMessage(tournament.barredPairing, roundsPlayed))
-  }
+    activePlayers.sort((a, b) => {
+      const scoreA = playerScores.get(a.id) ?? 0
+      const scoreB = playerScores.get(b.id) ?? 0
+      if (scoreA !== scoreB) return scoreB - scoreA
+      return a.lotNr - b.lotNr
+    })
+    for (let i = 0; i < activePlayers.length; i++) {
+      activePlayers[i].lotNr = i + 1
+    }
 
-  const allGames = [...games]
-  if (bye) {
-    allGames.push({ whitePlayerId: bye.id, blackPlayerId: null })
+    return activePlayers
   }
+  const ordered = order(!isNordic)
+  const choices = byeCandidates(ordered, rounds, nextRoundNr)
+  const bye = choices[0] ?? null
 
-  return withSave(
-    () => {
-      insertGames(tournamentId, nextRoundNr, allGames, lotNrMap)
-      if (bye) {
-        db.games.setResult(tournamentId, nextRoundNr, allGames.length, {
-          resultType: 'WHITE_WIN_WO',
-        })
+  async function attempt(
+    roster: PairingPlayerInfo[],
+    skip: PairingPlayerInfo | null,
+    nordic: boolean,
+  ) {
+    const activePlayers = roster
+      .filter((p) => p.id !== skip?.id)
+      .map((p, i) => ({ ...p, lotNr: i + 1 }))
+    const req: PairingRequest = nordic
+      ? {
+          kind: 'nordic',
+          args: {
+            players: activePlayers.map<NordicPlayerInfo>((p) => ({
+              id: p.id,
+              lotNr: p.lotNr,
+              clubId: players.find((pl) => pl.id === p.id)?.clubIndex ?? 0,
+              score: playerScores.get(p.id) ?? 0,
+            })),
+            history,
+            barredPairing,
+            roundsPlayed,
+          },
+        }
+      : {
+          kind: 'monrad',
+          args: {
+            players: activePlayers.map<MonradPlayerInfo>((p) => ({
+              id: p.id,
+              lotNr: p.lotNr,
+              clubId: players.find((pl) => pl.id === p.id)?.clubIndex ?? 0,
+            })),
+            history,
+            barredPairing,
+          },
+        }
+
+    try {
+      const result = await runPairingWithDeadline(getPairingExecutor(), req, PAIRING_TIMEOUT_MS)
+      return result.games
+    } catch (err) {
+      if (err instanceof PairingTimeoutError) {
+        throw new Error(
+          'Det gick inte att lotta rundan i tid. Försök igen eller kontakta support om problemet kvarstår.',
+        )
       }
-      return db.games.getRound(tournamentId, nextRoundNr)!
-    },
-    'Lotta rond',
-    (r) => `Rond ${r.roundNr}`,
-    (r) => ({ kind: 'pairing', tournamentId, roundNr: r.roundNr }),
-  )
+      throw err
+    }
+  }
+  const barredPairing = tournament.barredPairing
+  // An odd field with no eligible bye cannot form a full round.
+  const games = choices.length ? await attempt(ordered, bye, isNordic) : null
+  if (games) return saveRound(games, ordered, bye)
+
+  const message = pairingImpossibleMessage(barredPairing, roundsPlayed)
+  if (!roundsPlayed || ordered.length > RECOVERY_LIMIT || tournament.chess4 || !choices.length)
+    throw new Error(message)
+  const last = new Map<string, Meeting>()
+  for (const round of rounds)
+    for (const game of round.games) {
+      if (game.whitePlayer && game.blackPlayer)
+        last.set(pairKey(game.whitePlayer.id, game.blackPlayer.id), {
+          white: game.whitePlayer.id,
+          round: round.roundNr,
+        })
+    }
+  const snapshot = JSON.stringify([tournament, players, rounds])
+  function offer(
+    games: PairingGame[],
+    roster: PairingPlayerInfo[],
+    skip: PairingPlayerInfo | null,
+    reason: string,
+  ): never {
+    const name = (id: number | null) => {
+      const p = players.find((p) => p.id === id)!
+      return [p.firstName, p.lastName].filter(Boolean).join(' ')
+    }
+    const boards: PairingProposal['boards'] = games.map((g) => ({
+      white: name(g.whitePlayerId),
+      black: name(g.blackPlayerId),
+      previous: last.get(pairKey(g.whitePlayerId!, g.blackPlayerId!))?.round,
+    }))
+    if (skip) boards.push({ white: name(skip.id), black: 'Frirond' })
+    throw new PairingAlternative(message, {
+      tournamentId,
+      roundNr: nextRoundNr,
+      reason,
+      boards,
+      approve: async () => {
+        if (
+          getActiveDataProvider() ||
+          getDatabaseService() !== db ||
+          snapshot !==
+            JSON.stringify([
+              db.tournaments.get(tournamentId),
+              db.tournamentPlayers.list(tournamentId),
+              db.games.listRounds(tournamentId),
+            ])
+        ) {
+          throw new Error('Turneringen har ändrats. Försök lotta på nytt.')
+        }
+        return saveRound(games, roster, skip, reason)
+      },
+    })
+  }
+
+  for (const skip of choices) {
+    if (skip?.id === bye?.id) continue
+    const alternative = await attempt(ordered, skip, isNordic)
+    if (alternative) offer(alternative, ordered, skip, 'Annan frirond')
+  }
+  if (isNordic) {
+    const monrad = order(true)
+    for (const skip of byeCandidates(monrad, rounds, nextRoundNr)) {
+      const alternative = await attempt(monrad, skip, false)
+      if (alternative)
+        offer(
+          alternative,
+          monrad,
+          skip,
+          'Monrad' + (skip?.id !== bye?.id ? ' med annan frirond' : ''),
+        )
+    }
+  }
+  let best: { games: PairingGame[]; count: number; skip: PairingPlayerInfo | null } | undefined
+  for (const skip of choices) {
+    const field = ordered
+      .filter((p) => p.id !== skip?.id)
+      .map((p) => ({ ...p, clubId: players.find((pl) => pl.id === p.id)?.clubIndex ?? 0 }))
+    const result = fewestRematches(field, history, last, barredPairing)
+    if (result && (!best || result.count < best.count)) best = { ...result, skip }
+  }
+  if (best) {
+    const reason = best.count
+      ? best.count + ' returmöte' + (best.count === 1 ? '' : 'n')
+      : 'Alternativ lottning'
+    offer(
+      best.games,
+      ordered,
+      best.skip,
+      reason + (best.skip?.id !== bye?.id ? ' med annan frirond' : ''),
+    )
+  }
+  throw new Error(message)
+
+  function saveRound(
+    games: PairingGame[],
+    roster: PairingPlayerInfo[],
+    bye: PairingPlayerInfo | null,
+    reason?: string,
+  ) {
+    const lotNrMap = new Map(roster.map((p) => [p.id, p.lotNr]))
+    const allGames = [...games]
+    if (bye) {
+      allGames.push({ whitePlayerId: bye.id, blackPlayerId: null })
+    }
+
+    return withSave(
+      () => {
+        insertGames(tournamentId, nextRoundNr, allGames, lotNrMap)
+        if (bye) {
+          db.games.setResult(tournamentId, nextRoundNr, allGames.length, {
+            resultType: 'WHITE_WIN_WO',
+          })
+        }
+        return db.games.getRound(tournamentId, nextRoundNr)!
+      },
+      'Lotta rond',
+      (r) => (reason ? `Rond ${r.roundNr}, ${reason}` : `Rond ${r.roundNr}`),
+      (r) => ({ kind: 'pairing', tournamentId, roundNr: r.roundNr }),
+    )
+  }
 }
 
 /**
@@ -288,19 +384,20 @@ function restoreLotNrsFromRound(players: PairingPlayerInfo[], round: RoundDto): 
 }
 
 /**
- * From the end of the score+lotNr-sorted list, pick the first player
- * who has NOT already had a bye.
+ * Return eligible byes in priority order, lowest ranked first.
+ * Even fields have a single option with no bye.
  *
  * A late-added player whose first paired round is `nextRoundNr` and who
- * has `protectFromByeInDebut` set is excluded on the first pass — it's
+ * has `protectFromByeInDebut` set is excluded on the first pass since it's
  * unkind to give a newcomer a bye in the first round they actually play.
  * If protection eliminates every candidate, fall back to the original rule.
  */
-function findByePlayer(
+function byeCandidates(
   sortedPlayers: PairingPlayerInfo[],
   rounds: RoundDto[],
   nextRoundNr: number,
-): PairingPlayerInfo | null {
+): (PairingPlayerInfo | null)[] {
+  if (sortedPlayers.length % 2 === 0) return [null]
   const hadBye = new Set<number>()
   for (const round of rounds) {
     for (const g of round.games) {
@@ -316,20 +413,9 @@ function findByePlayer(
   const isProtectedDebut = (p: PairingPlayerInfo): boolean =>
     p.protectFromByeInDebut === true && (p.addedAtRound ?? 0) + 1 === nextRoundNr
 
-  for (let i = sortedPlayers.length - 1; i >= 0; i--) {
-    const p = sortedPlayers[i]
-    if (!hadBye.has(p.id) && !isProtectedDebut(p)) {
-      return p
-    }
-  }
-
-  for (let i = sortedPlayers.length - 1; i >= 0; i--) {
-    if (!hadBye.has(sortedPlayers[i].id)) {
-      return sortedPlayers[i]
-    }
-  }
-
-  return null
+  const available = sortedPlayers.filter((p) => !hadBye.has(p.id)).reverse()
+  const regular = available.filter((p) => !isProtectedDebut(p))
+  return regular.length ? regular : available
 }
 
 function buildPlayerScores(players: PairingPlayerInfo[], rounds: RoundDto[]): Map<number, number> {
@@ -428,12 +514,12 @@ function pairBerger(
     const games = pairBergerRound(playerIds, roundNr)
     insertGames(tournamentId, roundNr, games, lotNrMap)
 
-    // Auto-set bye game result to WHITE_WIN_WO
+    // Berger rotates the empty seat between white and black.
     if (hasBye) {
-      const byeGame = games.findIndex((g) => g.blackPlayerId === null)
+      const byeGame = games.findIndex((g) => g.blackPlayerId === null || g.whitePlayerId === null)
       if (byeGame !== -1) {
         db.games.setResult(tournamentId, roundNr, byeGame + 1, {
-          resultType: 'WHITE_WIN_WO',
+          resultType: games[byeGame].whitePlayerId === null ? 'BLACK_WIN_WO' : 'WHITE_WIN_WO',
         })
       }
     }
