@@ -510,17 +510,17 @@ export const BERGER_7P_ODD: Snapshot = {
     {
       place: 5,
       name: 'Frej Stormöga',
-      score: 2,
+      score: 3,
     },
     {
       place: 6,
       name: 'Tyr Svärdhand',
-      score: 1,
+      score: 2,
     },
     {
       place: 7,
       name: 'Freja Stjärnljus',
-      score: 0,
+      score: 1,
     },
   ],
 }
