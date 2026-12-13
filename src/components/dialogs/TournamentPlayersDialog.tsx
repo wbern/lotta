@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { rosterKey } from '../../domain/player-identity'
 import { withdrawnSuffix } from '../../domain/player-names'
 import { BERGER_ADD_BLOCKED, tournamentLockState } from '../../domain/tournament-lock'
-import { hasPlayerName } from '../../domain/validation'
 import { useAddClub, useClubs, useDeleteClub, useRenameClub } from '../../hooks/useClubs'
 import { usePoolPlayers } from '../../hooks/usePlayers'
 import { useRounds } from '../../hooks/useRounds'
@@ -10,6 +10,7 @@ import { useTableSort } from '../../hooks/useTableSort'
 import {
   useAddTournamentPlayer,
   useAddTournamentPlayers,
+  useGroupAssignments,
   useRemoveTournamentPlayers,
   useTournamentPlayers,
   useUpdateTournamentPlayer,
@@ -25,7 +26,8 @@ import { useToast } from '../toast/useToast'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Dialog } from './Dialog'
 import { PlayerEditor } from './PlayerEditor'
-import { samePlayer } from './playerForm'
+import { PlayerEntryForm } from './PlayerEntryForm'
+import { samePlayer, tournamentLabel } from './playerForm'
 
 interface Props {
   open: boolean
@@ -82,7 +84,9 @@ export function TournamentPlayersDialog({ open, tournamentId, tournamentName, on
   const pastDraft = lockState !== null && lockState !== 'draft'
   // Berger pairs every round up front, so the repository refuses late additions.
   const bergerAddBlocked = !!tournament && tournament.pairingSystem === 'Berger' && pastDraft
-  const addPlayer = useAddTournamentPlayer(tournamentId)
+  const formId = useId()
+  const [alsoPool, setAlsoPool] = useState(false)
+  const addPlayer = useAddTournamentPlayer(tournamentId, alsoPool)
   const addPlayers = useAddTournamentPlayers(tournamentId)
   const updatePlayer = useUpdateTournamentPlayer(tournamentId)
   // Hold this dialog's "Uppdatera uppgifter" confirmation visible long enough
@@ -99,6 +103,12 @@ export function TournamentPlayersDialog({ open, tournamentId, tournamentName, on
   const [baseline, setBaseline] = useState<Partial<PlayerDto>>({ ...emptyPlayer })
   const [isNew, setIsNew] = useState(true)
   const [activeTab, setActiveTab] = useState<'edit' | 'tournament' | 'pool'>('tournament')
+  const [onlyFree, setOnlyFree] = useState(false)
+  const [confirmGroup, setConfirmGroup] = useState(false)
+  const { multiple, loading, error, assignedTo } = useGroupAssignments(
+    tournamentId,
+    open && (activeTab === 'pool' || (activeTab === 'edit' && isNew)),
+  )
   const [nameError, setNameError] = useState('')
   const [pendingPlayer, setPendingPlayer] = useState<PlayerDto | null>(null)
   const { show: showToast } = useToast()
@@ -128,29 +138,26 @@ export function TournamentPlayersDialog({ open, tournamentId, tournamentName, on
       setIsNew(true)
       setActiveTab('tournament')
       setNameError('')
+      setOnlyFree(false)
+      setConfirmGroup(false)
+      setAlsoPool(false)
       setPendingPlayer(null)
     }
     wasOpen.current = open
   }, [open])
 
-  // Available = pool players not already in tournament.
-  // Pool and tournament tables have independent auto-increment IDs, so we match
-  // by SSF ID when available (unique per federation member), otherwise by
-  // name + club + birthdate to avoid filtering out different people who share a name.
-  const tournamentBySsfId = new Set(
-    (tournamentPlayers || []).filter((p) => p.ssfId > 0).map((p) => p.ssfId),
+  const registered = new Set(tournamentPlayers?.map(rosterKey))
+  const available = (poolPlayers ?? []).filter(
+    (p) => !registered.has(rosterKey(p)) && (!multiple || !onlyFree || !assignedTo(p)),
   )
-  const tournamentByKey = new Set(
-    (tournamentPlayers || [])
-      .filter((p) => !p.ssfId)
-      .map((p) => `${p.lastName}\0${p.firstName}\0${p.clubIndex}\0${p.birthdate ?? ''}`),
-  )
-  const available = (poolPlayers || []).filter((p) => {
-    if (p.ssfId > 0) return !tournamentBySsfId.has(p.ssfId)
-    return !tournamentByKey.has(
-      `${p.lastName}\0${p.firstName}\0${p.clubIndex}\0${p.birthdate ?? ''}`,
-    )
-  })
+  const selected = available.filter((p) => selectedPoolPlayers.has(p.id))
+  const duplicates = selected.filter((p) => assignedTo(p))
+  const groupName = tournament?.group?.trim()
+  const target = !groupName
+    ? 'gruppen utan namn'
+    : /^grupp\s/i.test(groupName)
+      ? groupName
+      : `grupp ${groupName}`
 
   const getValue = useCallback((p: PlayerDto, col: string): string | number | null => {
     if (col === 'name') return `${p.firstName}, ${p.lastName}`
@@ -170,7 +177,9 @@ export function TournamentPlayersDialog({ open, tournamentId, tournamentName, on
     sorted: sortedAvailable,
     sort: sortA,
     toggleSort: toggleSortA,
-  } = useTableSort(available, { column: 'name', direction: 'asc' }, getValue)
+  } = useTableSort(available, { column: 'name', direction: 'asc' }, (p, column) =>
+    column === 'assignment' ? assignedTo(p) : getValue(p, column),
+  )
 
   const tournamentShiftSelect = useShiftSelect(sortedTournament, setSelectedTournamentPlayers)
   const poolShiftSelect = useShiftSelect(sortedAvailable, setSelectedPoolPlayers)
@@ -195,20 +204,9 @@ export function TournamentPlayersDialog({ open, tournamentId, tournamentName, on
     setIsNew(true)
   }
 
-  const handleAdd = () => {
-    if (hasPlayerName(editPlayer.firstName, editPlayer.lastName)) {
-      setNameError('')
-      addPlayer.mutate(editPlayer, {
-        onSuccess: () => {
-          handleNew()
-          setActiveTab('tournament')
-        },
-        onError: showAddError,
-      })
-    } else {
-      setNameError(sv.player.nameRequired)
-    }
-  }
+  const canAdd = isNew && !bergerAddBlocked && !loading
+  const currentGroup = tournament?.name ? tournamentLabel(tournament) : tournamentName
+  const destination = `${currentGroup ?? 'turneringen'}${alsoPool ? ' och spelarpoolen' : ''}`
 
   const handleUpdate = () => {
     const singleSelected =
@@ -229,19 +227,16 @@ export function TournamentPlayersDialog({ open, tournamentId, tournamentName, on
     }
   }
 
-  const handleAddFromPool = () => {
-    if (selectedPoolPlayers.size > 0) {
-      const players = available.filter((p) => selectedPoolPlayers.has(p.id))
-      if (players.length > 0) {
-        addPlayers.mutate(players, {
-          onSuccess: () => {
-            setSelectedPoolPlayers(new Set())
-            setActiveTab('tournament')
-          },
-          onError: showAddError,
-        })
-      }
-    }
+  const addSelected = () => {
+    setConfirmGroup(false)
+    if (!selected.length || bergerAddBlocked || addPlayers.isPending || loading) return
+    addPlayers.mutate(selected, {
+      onSuccess: () => {
+        setSelectedPoolPlayers(new Set())
+        setActiveTab('tournament')
+      },
+      onError: showAddError,
+    })
   }
 
   const handleRemove = () => {
@@ -252,8 +247,8 @@ export function TournamentPlayersDialog({ open, tournamentId, tournamentName, on
     }
   }
 
-  const title = tournamentName
-    ? `${sv.player.editTournamentPlayersTitle} ${tournamentName}`
+  const title = currentGroup
+    ? `${sv.player.editTournamentPlayersTitle} ${currentGroup}`
     : sv.player.editTournamentPlayersTitle
 
   return (
@@ -276,9 +271,11 @@ export function TournamentPlayersDialog({ open, tournamentId, tournamentName, on
                 <button
                   className="btn btn-primary"
                   data-testid="add-player"
-                  onClick={handleAdd}
-                  disabled={!isNew || bergerAddBlocked}
+                  type="submit"
+                  form={formId}
+                  disabled={!canAdd || addPlayer.isPending}
                   title={bergerAddBlocked ? BERGER_ADD_BLOCKED : undefined}
+                  aria-keyshortcuts="Enter"
                 >
                   {sv.common.add}
                 </button>
@@ -325,11 +322,17 @@ export function TournamentPlayersDialog({ open, tournamentId, tournamentName, on
                 <button
                   className="btn btn-primary"
                   data-testid="add-from-pool"
-                  onClick={handleAddFromPool}
-                  disabled={selectedPoolPlayers.size === 0 || bergerAddBlocked}
+                  onClick={() => (duplicates.length ? setConfirmGroup(true) : addSelected())}
+                  disabled={
+                    !selected.length ||
+                    bergerAddBlocked ||
+                    loading ||
+                    addPlayers.isPending ||
+                    (error && onlyFree)
+                  }
                   title={bergerAddBlocked ? BERGER_ADD_BLOCKED : undefined}
                 >
-                  {sv.common.addToTournament}
+                  {multiple ? `Lägg till i ${target}` : sv.common.addToTournament}
                 </button>
                 <div style={{ flex: 1 }} />
               </>
@@ -348,22 +351,50 @@ export function TournamentPlayersDialog({ open, tournamentId, tournamentName, on
             {sv.player.createOrEdit}
           </button>
           <button
+            aria-label={sv.menu.tournamentPlayers}
+            aria-description={`${tournamentPlayers?.length ?? 0} spelare`}
             className={`dialog-tab ${activeTab === 'tournament' ? 'active' : ''}`}
             onClick={() => setActiveTab('tournament')}
           >
-            {sv.menu.tournamentPlayers}
+            {sv.menu.tournamentPlayers} <span>({tournamentPlayers?.length ?? 0})</span>
           </button>
           <button
+            aria-label={sv.menu.playerPool}
+            aria-description={`${poolPlayers?.length ?? 0} spelare`}
             className={`dialog-tab ${activeTab === 'pool' ? 'active' : ''}`}
             onClick={() => setActiveTab('pool')}
           >
-            {sv.menu.playerPool}
+            {sv.menu.playerPool} <span>({poolPlayers?.length ?? 0})</span>
           </button>
           {tournament && !pastDraft && <RoundGuide tournament={tournament} />}
         </div>
 
         {activeTab === 'edit' && (
-          <div style={{ padding: 16 }}>
+          <PlayerEntryForm
+            id={formId}
+            player={editPlayer}
+            enabled={canAdd}
+            pending={addPlayer.isPending}
+            setNameError={setNameError}
+            destination={destination}
+            otherGroups={assignedTo(editPlayer)}
+            save={(callbacks) => addPlayer.mutate(editPlayer, callbacks)}
+            onAdded={(quick) => {
+              handleNew()
+              if (!quick) setActiveTab('tournament')
+            }}
+          >
+            {isNew && (
+              <label className="player-entry-choice">
+                <input
+                  type="checkbox"
+                  checked={alsoPool}
+                  disabled={bergerAddBlocked}
+                  onChange={(e) => setAlsoPool(e.target.checked)}
+                />
+                Spara även i spelarpoolen
+              </label>
+            )}
             <PlayerEditor
               player={editPlayer}
               clubs={clubs || []}
@@ -424,7 +455,7 @@ export function TournamentPlayersDialog({ open, tournamentId, tournamentName, on
             >
               {sv.player.poolNote}
             </div>
-          </div>
+          </PlayerEntryForm>
         )}
 
         {activeTab === 'tournament' && (
@@ -493,6 +524,22 @@ export function TournamentPlayersDialog({ open, tournamentId, tournamentName, on
 
         {activeTab === 'pool' && (
           <>
+            {multiple && (
+              <label className="list-filter">
+                <input
+                  type="checkbox"
+                  checked={onlyFree}
+                  disabled={loading || (error && !onlyFree)}
+                  onChange={(e) => {
+                    setOnlyFree(e.target.checked)
+                    setSelectedPoolPlayers(new Set())
+                  }}
+                />
+                Visa bara spelare utan grupp
+                {loading && <span role="status">Hämtar grupper</span>}
+                {error && <span role="alert">Kunde inte kontrollera alla grupper.</span>}
+              </label>
+            )}
             <table className="data-table" data-testid="data-table">
               <thead>
                 <tr>
@@ -503,9 +550,18 @@ export function TournamentPlayersDialog({ open, tournamentId, tournamentName, on
                     sort={sortA}
                     onToggle={toggleSortA}
                   />
+                  {multiple && (
+                    <SortableHeader
+                      className="pool-assignment"
+                      column="assignment"
+                      label="Anmäld i"
+                      sort={sortA}
+                      onToggle={toggleSortA}
+                    />
+                  )}
                   <SortableHeader
                     column="group"
-                    label={sv.columns.group}
+                    label={multiple ? 'Spelargrupp' : sv.columns.group}
                     sort={sortA}
                     onToggle={toggleSortA}
                   />
@@ -535,7 +591,11 @@ export function TournamentPlayersDialog({ open, tournamentId, tournamentName, on
                     <td className="number-cell">{i + 1}</td>
                     <td>
                       {p.firstName} {p.lastName}
+                      {multiple && assignedTo(p) && (
+                        <span className="pool-assignment-inline">Anmäld i {assignedTo(p)}</span>
+                      )}
                     </td>
+                    {multiple && <td className="pool-assignment">{assignedTo(p)}</td>}
                     <td>{p.playerGroup || ''}</td>
                     <td>{p.club || ''}</td>
                     <td className="number-cell">{p.ratingI || ''}</td>
@@ -545,6 +605,14 @@ export function TournamentPlayersDialog({ open, tournamentId, tournamentName, on
             </table>
           </>
         )}
+        <ConfirmDialog
+          open={confirmGroup && open}
+          title={`Lägg till i ${target} också?`}
+          message={`Redan anmälda: ${duplicates.map((p) => `${p.firstName} ${p.lastName} (${assignedTo(p)})`).join(', ')}. Befintliga anmälningar finns kvar.`}
+          confirmLabel="Lägg till ändå"
+          onConfirm={addSelected}
+          onCancel={() => setConfirmGroup(false)}
+        />
         <ConfirmDialog
           open={pendingPlayer !== null}
           title={sv.player.discardChangesTitle}

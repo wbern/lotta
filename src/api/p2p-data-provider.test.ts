@@ -161,6 +161,45 @@ function createMockServerService() {
   }
 }
 
+describe('adding a player to both destinations via P2P', () => {
+  beforeEach(() => {
+    clearAllPeerPermissions()
+  })
+
+  it.each([
+    [true, false, false],
+    [false, true, false],
+    [true, true, true],
+  ])('requires both add grants (roster: %s, pool: %s)', async (roster, pool, allowed) => {
+    const service = createMockServerService()
+    const dto = { firstName: 'Anna' }
+    const player = { id: 1, ...dto }
+    const addToBoth = vi.fn().mockResolvedValue(player)
+    startP2pRpcServer(service, createMockProvider({ tournamentPlayers: { addToBoth } }))
+    setPeerPermissions('peer-1', {
+      'tournamentPlayers.add': roster,
+      'poolPlayers.add': pool,
+    })
+
+    service._simulateRequest(
+      { id: 1, method: 'tournamentPlayers.addToBoth', args: [2, dto] },
+      'peer-1',
+    )
+
+    await vi.waitFor(() => expect(service.sendRpcResponse).toHaveBeenCalledOnce())
+    if (allowed) {
+      expect(addToBoth).toHaveBeenCalledWith(2, dto)
+      expect(service.sendRpcResponse).toHaveBeenCalledWith({ id: 1, result: player }, 'peer-1')
+    } else {
+      expect(addToBoth).not.toHaveBeenCalled()
+      expect(service.sendRpcResponse).toHaveBeenCalledWith(
+        { id: 1, error: 'Permission denied: tournamentPlayers.addToBoth' },
+        'peer-1',
+      )
+    }
+  })
+})
+
 describe('round-trip: client + server over simulated P2P', () => {
   beforeEach(() => {
     clearAllPeerPermissions()

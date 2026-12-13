@@ -10,6 +10,8 @@ const fideRatingRows: { label: string; ratingKey: RatingField; kKey: KField }[] 
   { label: sv.player.blitzELO, ratingKey: 'ratingB', kKey: 'ratingKB' },
 ]
 
+const RECENT_CLUB_SESSION_KEY = 'lotta:last-picked-club'
+
 interface Props {
   player: Partial<PlayerDto>
   clubs: ClubDto[]
@@ -37,6 +39,17 @@ export function PlayerEditor({
 }: Props) {
   const fieldId = useId()
   const [editorTab, setEditorTab] = useState<'main' | 'fide' | 'other'>('main')
+  const [recentClubId] = useState(() => {
+    try {
+      return Number(sessionStorage.getItem(RECENT_CLUB_SESSION_KEY))
+    } catch {
+      return 0
+    }
+  })
+  const recentClub = clubs.find((club) => club.id === recentClubId)
+  const sortedClubs = [...clubs]
+    .filter((club) => club.id !== recentClub?.id)
+    .sort((a, b) => a.name.localeCompare(b.name, 'sv'))
   const update = (fields: Partial<PlayerDto>) => onChange({ ...player, ...fields })
 
   const handleAddClub = async () => {
@@ -110,10 +123,26 @@ export function PlayerEditor({
             id={`${fieldId}-club`}
             data-testid="club-select"
             value={player.clubIndex || 0}
-            onChange={(e) => update({ clubIndex: Number(e.target.value) })}
+            onChange={(e) => {
+              const clubIndex = Number(e.target.value)
+              if (clubIndex > 0) {
+                try {
+                  sessionStorage.setItem(RECENT_CLUB_SESSION_KEY, String(clubIndex))
+                } catch {
+                  // Keep club selection usable when browser storage is unavailable.
+                }
+              }
+              update({ clubIndex })
+            }}
           >
+            {recentClub && (
+              <>
+                <option value={recentClub.id}>{recentClub.name} (senast vald)</option>
+                <hr />
+              </>
+            )}
             <option value={0}>---</option>
-            {clubs.map((c) => (
+            {sortedClubs.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>

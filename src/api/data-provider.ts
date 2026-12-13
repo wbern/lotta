@@ -27,6 +27,7 @@ export interface DataProvider {
   tournamentPlayers: {
     list(tournamentId: number): Promise<PlayerDto[]>
     add(tournamentId: number, dto: Partial<PlayerDto>): Promise<PlayerDto>
+    addToBoth(tournamentId: number, dto: Partial<PlayerDto>): Promise<PlayerDto>
     addMany(tournamentId: number, dtos: Partial<PlayerDto>[]): Promise<PlayerDto[]>
     update(tournamentId: number, playerId: number, dto: Partial<PlayerDto>): Promise<PlayerDto>
     remove(tournamentId: number, playerId: number): Promise<void>

@@ -22,6 +22,7 @@ export function createMockProvider(
     tournamentPlayers: {
       list: vi.fn(),
       add: vi.fn(),
+      addToBoth: vi.fn(),
       addMany: vi.fn(),
       update: vi.fn(),
       remove: vi.fn(),

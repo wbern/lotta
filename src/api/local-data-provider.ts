@@ -24,6 +24,7 @@ import { setDatabaseService } from './service-provider'
 import { getSettingsLocal, updateSettingsLocal } from './settings'
 import { getChess4StandingsLocal, getClubStandingsLocal, getStandingsLocal } from './standings'
 import {
+  addPlayerToBothLocal,
   addTournamentPlayerLocal,
   addTournamentPlayersLocal,
   listTournamentPlayersLocal,
@@ -52,6 +53,7 @@ export function getLocalProvider(): DataProvider {
     tournamentPlayers: {
       list: (tid) => listTournamentPlayersLocal(tid),
       add: (tid, dto) => addTournamentPlayerLocal(tid, dto),
+      addToBoth: (tid, dto) => addPlayerToBothLocal(tid, dto),
       addMany: (tid, dtos) => addTournamentPlayersLocal(tid, dtos),
       update: (tid, pid, dto) => updateTournamentPlayerLocal(tid, pid, dto),
       remove: (tid, pid) => removeTournamentPlayerLocal(tid, pid),

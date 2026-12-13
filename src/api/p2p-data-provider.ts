@@ -211,6 +211,9 @@ function getProviderForPeer(
 function isAllowed(method: string, peerId: string): boolean {
   const perms = peerPermissions.get(peerId)
   if (!perms) return false
+  if (method === 'tournamentPlayers.addToBoth') {
+    return perms['tournamentPlayers.add'] === true && perms['poolPlayers.add'] === true
+  }
   return perms[method] === true
 }
 

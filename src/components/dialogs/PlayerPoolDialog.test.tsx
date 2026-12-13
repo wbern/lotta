@@ -23,6 +23,10 @@ vi.mock('../../hooks/usePlayers', () => ({
   useDeletePoolPlayers: () => mockBatchDeleteMutation,
 }))
 
+vi.mock('../../hooks/useTournamentPlayers', () => ({
+  useGroupAssignments: () => ({ assignedTo: () => '' }),
+}))
+
 vi.mock('../../hooks/useClubs', () => ({
   useClubs: () => ({ data: [{ id: 5, name: 'SK Alfa', chess4Members: 0 }] }),
   useAddClub: () => mockMutation,

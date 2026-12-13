@@ -112,3 +112,34 @@ test('removing a tournament player gives feedback when the save fails', async ({
 
   await expectSaveFailureFeedback(page)
 })
+
+test('failed combined registration keeps the form and leaves both rosters unchanged', async ({
+  page,
+}) => {
+  await installStorageFailure(page)
+  await page.goto('/')
+  await waitForApi(page)
+  const $ = apiClient(page)
+  const { tid } = await createTournament(
+    $,
+    { name: 'Dubbel', group: 'A', pairingSystem: 'Monrad', nrOfRounds: 3 },
+    [],
+  )
+  await page.goto(`/?tournamentId=${tid}`)
+  const dialog = await openTournamentPlayers(page)
+  await dialog.getByRole('button', { name: 'Skapa eller editera spelare' }).click()
+  await dialog.getByLabel('Spara även i spelarpoolen').check()
+  const first = page.getByTestId('first-name-input')
+  await first.fill('Alva')
+  await first.press('Enter')
+  const ask = page.getByRole('dialog', { name: 'Lägg till spelare?' })
+  await ask.getByLabel('Visa inte igen').check()
+  await armStorageFailure(page)
+  await page.keyboard.press('Enter')
+  await expectSaveFailureFeedback(page)
+  await expect(first).toHaveValue('Alva')
+  expect(await $.get('/api/players')).toEqual([])
+  expect(await $.get(`/api/tournaments/${tid}/players`)).toEqual([])
+  await first.press('Enter')
+  await expect(ask).toBeVisible()
+})

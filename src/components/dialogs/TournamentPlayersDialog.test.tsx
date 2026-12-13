@@ -87,7 +87,9 @@ const mockUpdateMutate = vi.fn(
   },
 )
 
-vi.mock('../../hooks/useTournamentPlayers', () => ({
+vi.mock('../../hooks/useTournamentPlayers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../hooks/useTournamentPlayers')>()),
+  useGroupAssignments: () => ({ multiple: false, assignedTo: () => '' }),
   useTournamentPlayers: () => ({
     data: [tournamentPlayer, tournamentPlayer2, withdrawnPlayer, lateAddedPlayer],
   }),

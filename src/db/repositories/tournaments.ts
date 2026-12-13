@@ -22,16 +22,29 @@ export class TournamentRepository {
   }
 
   list(): TournamentListItemDto[] {
+    // Summarize boards once without fetching every group's player and game details.
     const result = this.db.exec(`
+      WITH per_round AS (
+        SELECT tournament, round, SUM(resulttype = 0) AS remaining
+        FROM tournamentgames GROUP BY tournament, round
+      ), progress AS (
+        SELECT tournament, COUNT(*) AS roundsPlayed, MAX(round) AS latest,
+               MIN(CASE WHEN remaining > 0 THEN round END) AS firstOpen
+        FROM per_round GROUP BY tournament
+      )
       SELECT
         t."index",
         t.tournament,
         t.tournamentgroup,
         t.pairingsystem,
         t.rounds,
-        (SELECT COUNT(DISTINCT g.round) FROM tournamentgames g WHERE g.tournament = t."index") as roundsPlayed,
-        (SELECT COUNT(*) FROM tournamentplayers p WHERE p.tournamentindex = t."index") as playerCount
+        COALESCE(p.roundsPlayed, 0),
+        (SELECT COUNT(*) FROM tournamentplayers pl WHERE pl.tournamentindex = t."index") as playerCount,
+        r.round, r.remaining
       FROM tournaments t
+      LEFT JOIN progress p ON p.tournament = t."index"
+      LEFT JOIN per_round r ON r.tournament = t."index" AND r.round =
+        CASE WHEN t.pairingsystem = 'Berger' THEN COALESCE(p.firstOpen, p.latest) ELSE p.latest END
       ORDER BY t.tournament, t.tournamentgroup
     `)
     if (result.length === 0) return []
@@ -46,6 +59,8 @@ export class TournamentRepository {
         nrOfRounds,
         roundsPlayed,
         playerCount: row[6] as number,
+        progress:
+          row[7] == null ? undefined : { roundNr: row[7] as number, remaining: row[8] as number },
         finished: roundsPlayed >= nrOfRounds && nrOfRounds > 0,
       }
     })
