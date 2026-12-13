@@ -69,11 +69,11 @@ describe('ConfirmDialog typed confirmation', () => {
 })
 
 describe('ConfirmDialog button labels', () => {
-  it('given no labels, when rendered, then the buttons read OK and Cancel', () => {
+  it('given no labels, when rendered, then the buttons read OK and Avbryt', () => {
     render(<ConfirmDialog open title="T" message="M" onConfirm={() => {}} onCancel={() => {}} />)
 
     expect(screen.getByRole('button', { name: 'OK' })).toBeDefined()
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Avbryt' })).toBeDefined()
   })
 
   it('given custom labels, when the user clicks them, then each label triggers its own handler', async () => {
@@ -86,15 +86,15 @@ describe('ConfirmDialog button labels', () => {
         title="Återställ databas"
         message="M"
         confirmLabel="Välj fil…"
-        cancelLabel="Avbryt"
+        cancelLabel="Tillbaka"
         onConfirm={onConfirm}
         onCancel={onCancel}
       />,
     )
 
     expect(screen.queryByRole('button', { name: 'OK' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Avbryt' }))
+    expect(screen.queryByRole('button', { name: 'Avbryt' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Tillbaka' }))
     expect(onCancel).toHaveBeenCalledTimes(1)
     expect(onConfirm).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Välj fil…' }))

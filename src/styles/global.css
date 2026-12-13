@@ -1109,12 +1109,59 @@ button.btn-danger {
   color: var(--color-danger);
 }
 
+.form-control,
 .form-group input,
 .form-group select {
   font: inherit;
   padding: 4px 8px;
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius);
+}
+
+.board-players,
+.score-entry {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  align-items: end;
+  text-align: center;
+}
+
+.board-players label,
+.score-entry label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.board-players {
+  grid-template-columns: auto repeat(2, minmax(0, 1fr));
+}
+
+.board-players > span {
+  padding-bottom: 5px;
+}
+
+.board-players select {
+  width: 100%;
+  min-width: 0;
+  font-weight: 400;
+}
+
+.score-entry > div {
+  grid-column: 1 / -1;
+}
+
+.score-entry input {
+  justify-self: center;
+  width: 4.5rem;
+  font-weight: 400;
+  text-align: center;
+}
+
+.player-edit-spacer {
+  flex: 1;
 }
 
 .form-row {
@@ -1550,6 +1597,30 @@ button.btn-danger {
     max-height: 100dvh;
     border-radius: 0;
     height: 100dvh;
+  }
+
+  .board-players > span {
+    display: none;
+  }
+
+  .board-players {
+    grid-template-columns: minmax(0, 1fr);
+    text-align: left;
+  }
+
+  .dialog-footer:has(.player-edit-spacer) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .player-edit-spacer {
+    display: none;
+  }
+
+  .dialog-footer:has(.player-edit-spacer) button.btn {
+    min-width: 0;
+    padding-inline: 4px;
+    overflow-wrap: anywhere;
   }
 
   .dialog-overlay {

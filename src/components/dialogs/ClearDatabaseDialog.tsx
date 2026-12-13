@@ -43,12 +43,14 @@ export function ClearDatabaseDialog({ open, onClose, onConfirm }: Props) {
         &apos;Ja&apos; nedan f&ouml;r att bekr&auml;fta.
       </p>
       <input
+        className="form-control"
+        aria-label="Bekräfta rensning av databasen"
         data-testid="clear-db-input"
         type="text"
         placeholder="Skriv Ja för att bekräfta"
         value={input}
         onChange={(e) => setInput(e.target.value)}
-        style={{ width: '100%', boxSizing: 'border-box' }}
+        style={{ width: '100%', marginTop: 8 }}
       />
     </Dialog>
   )

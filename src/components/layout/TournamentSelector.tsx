@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import type { RoundDto, TournamentListItemDto } from '../../types/api'
 
 interface Props {
@@ -18,6 +18,7 @@ export function TournamentSelector({
   selectedRound,
   onSelectRound,
 }: Props) {
+  const fieldId = useId()
   // Derive unique tournament names
   const tournamentNames = useMemo(() => {
     const names = new Set(tournaments.map((t) => t.name))
@@ -58,8 +59,12 @@ export function TournamentSelector({
     <fieldset className="tournament-selector" data-testid="tournament-selector">
       <legend>Aktiv turnering</legend>
       <span className="selector-field">
-        <label>Turnering:</label>
-        <select value={selectedName || ''} onChange={(e) => handleNameChange(e.target.value)}>
+        <label htmlFor={`${fieldId}-tournament`}>Turnering:</label>
+        <select
+          id={`${fieldId}-tournament`}
+          value={selectedName || ''}
+          onChange={(e) => handleNameChange(e.target.value)}
+        >
           <option value="">
             {tournamentNames.length > 0 ? `(${tournamentNames.length} turneringar)` : '---'}
           </option>
@@ -72,8 +77,9 @@ export function TournamentSelector({
       </span>
 
       <span className="selector-field">
-        <label>Grupp:</label>
+        <label htmlFor={`${fieldId}-group`}>Grupp:</label>
         <select
+          id={`${fieldId}-group`}
           value={selectedTournamentId ?? ''}
           onChange={(e) => handleGroupChange(e.target.value)}
           disabled={!selectedName}
@@ -87,8 +93,9 @@ export function TournamentSelector({
       </span>
 
       <span className="selector-field">
-        <label>Rond:</label>
+        <label htmlFor={`${fieldId}-round`}>Rond:</label>
         <select
+          id={`${fieldId}-round`}
           value={selectedRound ?? ''}
           onChange={(e) => handleRoundChange(e.target.value)}
           disabled={rounds.length === 0}

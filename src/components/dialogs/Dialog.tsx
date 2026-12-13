@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { registerOpenModal } from './modal-registry'
 
 interface Props {
@@ -24,6 +24,7 @@ export function Dialog({
   noPadding,
   isDirty,
 }: Props) {
+  const titleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
 
@@ -76,22 +77,27 @@ export function Dialog({
     >
       <div
         className="dialog"
+        role="dialog"
+        aria-labelledby={titleId}
         style={{
           ...(width ? { maxWidth: width, width } : undefined),
           ...(height ? { height } : undefined),
         }}
         ref={dialogRef}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: focus target for the modal focus-trap (ADR-0005)
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="dialog-title" data-testid="dialog-title">
+        <div className="dialog-title" id={titleId} data-testid="dialog-title">
           {title}
         </div>
         <div className={`dialog-body${noPadding ? ' dialog-body--no-padding' : ''}`}>
           {children}
         </div>
-        {footer && <div className="dialog-footer">{footer}</div>}
+        {footer && (
+          <div className="dialog-footer" data-testid="dialog-footer">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   )

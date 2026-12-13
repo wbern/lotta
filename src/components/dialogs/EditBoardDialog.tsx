@@ -154,57 +154,50 @@ function EditBoardForm({ tournamentId, roundNr, mode, boardNr, onClose }: Props)
         </p>
       ) : (
         <>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'auto 1fr 1fr',
-              gap: '8px 12px',
-              alignItems: 'center',
-            }}
-          >
-            {/* Column headers */}
-            <div />
-            <div style={{ fontWeight: 600, textAlign: 'center' }}>Vit</div>
-            <div style={{ fontWeight: 600, textAlign: 'center' }}>Svart</div>
-
-            {/* Player dropdowns row */}
-            <div>Namn</div>
-            <select
-              aria-label="Vit"
-              disabled={saving}
-              value={whiteId}
-              onChange={(e) => {
-                const v = e.target.value
-                setDraft({ game, whiteId: v ? Number(v) : '', blackId })
-              }}
-            >
-              <option value="">(frirond)</option>
-              {availablePlayers
-                .filter((p) => p.id !== blackId)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.firstName} {p.lastName}
-                  </option>
-                ))}
-            </select>
-            <select
-              aria-label="Svart"
-              disabled={saving}
-              value={blackId}
-              onChange={(e) => {
-                const v = e.target.value
-                setDraft({ game, whiteId, blackId: v ? Number(v) : '' })
-              }}
-            >
-              <option value="">(frirond)</option>
-              {availablePlayers
-                .filter((p) => p.id !== whiteId)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.firstName} {p.lastName}
-                  </option>
-                ))}
-            </select>
+          <div className="board-players">
+            <span>Namn</span>
+            <label>
+              Vit
+              <select
+                className="form-control"
+                disabled={saving}
+                value={whiteId}
+                onChange={(e) => {
+                  const v = e.target.value
+                  setDraft({ game, whiteId: v ? Number(v) : '', blackId })
+                }}
+              >
+                <option value="">(frirond)</option>
+                {availablePlayers
+                  .filter((p) => p.id !== blackId)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.firstName} {p.lastName}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label>
+              Svart
+              <select
+                className="form-control"
+                disabled={saving}
+                value={blackId}
+                onChange={(e) => {
+                  const v = e.target.value
+                  setDraft({ game, whiteId, blackId: v ? Number(v) : '' })
+                }}
+              >
+                <option value="">(frirond)</option>
+                {availablePlayers
+                  .filter((p) => p.id !== whiteId)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.firstName} {p.lastName}
+                    </option>
+                  ))}
+              </select>
+            </label>
           </div>
           {scored && canSwap && (
             <button

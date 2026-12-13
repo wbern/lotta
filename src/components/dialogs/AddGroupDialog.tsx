@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import type { TournamentListItemDto } from '../../types/api'
 import { Dialog } from './Dialog'
 
@@ -17,6 +17,7 @@ export function AddGroupDialog({
   onClose,
   onConfirm,
 }: Props) {
+  const fieldId = useId()
   const currentName = tournaments.find((t) => t.id === currentTournamentId)?.name ?? ''
   const names = useMemo(
     () => Array.from(new Set(tournaments.map((t) => t.name))).sort(),
@@ -69,8 +70,9 @@ export function AddGroupDialog({
       }
     >
       <div className="form-group">
-        <label>Turnering</label>
+        <label htmlFor={`${fieldId}-tournament`}>Turnering</label>
         <select
+          id={`${fieldId}-tournament`}
           data-testid="add-group-name-select"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -83,8 +85,9 @@ export function AddGroupDialog({
         </select>
       </div>
       <div className="form-group">
-        <label>Använd inställningar från</label>
+        <label htmlFor={`${fieldId}-preset`}>Använd inställningar från</label>
         <select
+          id={`${fieldId}-preset`}
           data-testid="add-group-preset-select"
           value={presetFromId}
           onChange={(e) => setPresetFromId(e.target.value)}

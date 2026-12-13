@@ -293,7 +293,7 @@ export function TournamentPlayersDialog({ open, tournamentId, tournamentName, on
                     <span aria-hidden={!updateSaved}>{sv.player.updateDataSaved}</span>
                   </span>
                 </button>
-                <div style={{ flex: 1 }} />
+                <div className="player-edit-spacer" />
               </>
             )}
             {activeTab === 'tournament' && (

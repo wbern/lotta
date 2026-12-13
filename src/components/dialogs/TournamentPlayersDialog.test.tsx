@@ -212,7 +212,7 @@ describe('TournamentPlayersDialog discard-changes confirm', () => {
     fireEvent.click(screen.getByText('Turneringsspelare'))
     fireEvent.doubleClick(screen.getByText('Erik Johansson'))
 
-    fireEvent.click(screen.getByText('Cancel'))
+    fireEvent.click(screen.getByText('Avbryt'))
 
     expect(screen.queryByText('Osparade ändringar')).toBeNull()
     fireEvent.click(screen.getByText('Skapa eller editera spelare'))
