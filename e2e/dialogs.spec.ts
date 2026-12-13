@@ -1237,13 +1237,13 @@ test.describe('EditBoard dialog', () => {
     await expect(title).toContainText('Bord nr')
   })
 
-  test('has grid layout with "Vit" and "Svart" column headers', async ({ page }) => {
+  test('labels the player dropdowns "Vit" and "Svart"', async ({ page }) => {
     const firstRow = page.getByTestId('data-table').locator('tbody tr').first()
     await firstRow.dblclick()
 
     const dialog = page.getByTestId('dialog-overlay')
-    await expect(dialog.getByText('Vit', { exact: true })).toBeVisible()
-    await expect(dialog.getByText('Svart', { exact: true })).toBeVisible()
+    await expect(dialog.getByRole('combobox', { name: 'Vit', exact: true })).toBeVisible()
+    await expect(dialog.getByRole('combobox', { name: 'Svart', exact: true })).toBeVisible()
   })
 
   test('has "Namn" row label', async ({ page }) => {
@@ -1487,16 +1487,19 @@ test.describe('EditScore dialog', () => {
     await expect(dialog).not.toBeVisible()
   })
 
-  test('shows dash separator between player names and between score inputs', async ({ page }) => {
+  test('clicking each player name focuses that player’s score', async ({ page }) => {
     const firstRow = page.getByTestId('data-table').locator('tbody tr').first()
     await firstRow.click({ button: 'right' })
     await page.locator('.context-menu').getByText('Editera poäng').click()
 
     const dialog = page.getByTestId('dialog-overlay')
-    // There should be dash separators
-    const dashes = dialog.locator('.dialog-body').getByText('-', { exact: true })
-    const count = await dashes.count()
-    expect(count).toBeGreaterThanOrEqual(2) // one between names, one between scores
+    const names = dialog.locator('strong')
+    const scores = dialog.getByRole('textbox')
+    await expect(names).toHaveCount(2)
+    for (const index of [0, 1]) {
+      await names.nth(index).click()
+      await expect(scores.nth(index)).toBeFocused()
+    }
   })
 
   test('saving edited scores persists and updates display', async ({ page }) => {
