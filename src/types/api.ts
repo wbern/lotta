@@ -163,6 +163,9 @@ export interface SetResultRequest {
   whiteScore?: number
   blackScore?: number
   expectedPrior?: ResultType
+  expectedBoard?: BoardSnapshot
+  /** Retry a rejected save even if the in-memory score already matches. */
+  retrySave?: boolean
 }
 
 export interface CreateTournamentRequest {

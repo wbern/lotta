@@ -1,6 +1,6 @@
 import type { Database } from 'sql.js'
 import { normaliseRatingChoice } from '../../domain/ratings.ts'
-import { calculateScores } from '../../domain/scoring.ts'
+import { calculateScores, formatScore } from '../../domain/scoring.ts'
 import type {
   GameDto,
   PlayerSummaryDto,
@@ -43,14 +43,6 @@ function formatResultDisplay(
   if (resultType === 'NO_RESULT') return ''
   if (resultType === 'POSTPONED') return 'uppskj'
   if (resultType === 'CANCELLED') return 'inställd'
-
-  const formatScore = (score: number): string => {
-    const intPart = Math.floor(score)
-    const hasHalf = score - intPart >= 0.4
-    if (intPart === 0 && hasHalf) return '½'
-    if (intPart === 0 && !hasHalf) return '0'
-    return hasHalf ? `${intPart}½` : `${intPart}`
-  }
 
   const suffix =
     resultType === 'WHITE_WIN_WO' || resultType === 'BLACK_WIN_WO' || resultType === 'DOUBLE_WO'

@@ -50,6 +50,50 @@ describe.each(PROVIDERS)('results API (%s)', (_name, factory) => {
     await teardown()
   })
 
+  it('retains explicit scores through a same-winner correction', async () => {
+    const first = await provider.results.set(tournamentId, 1, 1, {
+      resultType: 'WHITE_WIN',
+      expectedPrior: 'NO_RESULT',
+      whiteScore: 0.5,
+      blackScore: 0,
+    })
+    expect(first.resultDisplay).toBe('½-0')
+    const corrected = await provider.results.set(tournamentId, 1, 1, {
+      resultType: 'WHITE_WIN',
+      expectedPrior: 'WHITE_WIN',
+      whiteScore: 0.75,
+      blackScore: 0.25,
+    })
+    expect(corrected).toMatchObject({
+      whiteScore: 0.75,
+      blackScore: 0.25,
+      resultDisplay: '0,75-0,25',
+    })
+  })
+
+  it('rejects a stale manual correction even when the winner has not changed', async () => {
+    const current = await provider.results.set(tournamentId, 1, 1, {
+      resultType: 'WHITE_WIN',
+      whiteScore: 0.75,
+      blackScore: 0.25,
+    })
+    const request = {
+      resultType: 'WHITE_WIN',
+      expectedPrior: 'WHITE_WIN',
+      whiteScore: 1,
+      blackScore: 0,
+      expectedBoard: {
+        resultType: current.resultType,
+        whitePlayerId: current.whitePlayer!.id,
+        blackPlayerId: current.blackPlayer!.id,
+        whiteScore: 0.5,
+        blackScore: 0,
+      },
+    } as const
+    await expect(provider.results.set(tournamentId, 1, 1, request)).rejects.toThrow()
+    expect((await provider.rounds.get(tournamentId, 1)).games[0]).toEqual(current)
+  })
+
   it('sets a result on a game', async () => {
     const game = await provider.results.set(tournamentId, 1, 1, { resultType: 'WHITE_WIN' })
     expect(game.resultType).toBe('WHITE_WIN')

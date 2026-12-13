@@ -178,6 +178,7 @@ export function crossTableResultText(
 }
 
 export function formatScore(score: number): string {
+  if (!Number.isInteger(score * 2)) return String(Number(score.toPrecision(15))).replace('.', ',')
   const intPart = Math.floor(score)
   const hasHalf = score % 1 === 0.5
   if (score === 0.5) return '½'

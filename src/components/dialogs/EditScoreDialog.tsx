@@ -5,6 +5,8 @@ import { Dialog } from './Dialog'
 
 interface Props {
   open: boolean
+  pending?: boolean
+  saveError?: string
   game: GameDto | null
   pointsPerGame?: number
   onSave: (whiteScore: number, blackScore: number) => void
@@ -17,16 +19,23 @@ function parseScore(s: string): number {
   return t === '' ? Number.NaN : Number(t)
 }
 
-export function EditScoreDialog({ open, game, pointsPerGame = 1, onSave, onClose }: Props) {
-  const [whiteScore, setWhiteScore] = useState('')
-  const [blackScore, setBlackScore] = useState('')
-  const [scoreError, setScoreError] = useState('')
+export function EditScoreDialog(props: Props) {
+  const { game, open } = props
+  if (!open || !game) return null
+  return <ScoreForm key={`${game.roundNr}/${game.boardNr}`} {...props} game={game} />
+}
 
-  // Reset when game changes
-  if (game && whiteScore === '' && blackScore === '') {
-    setWhiteScore(String(game.whiteScore))
-    setBlackScore(String(game.blackScore))
-  }
+function ScoreForm({
+  game,
+  pointsPerGame = 1,
+  onSave,
+  onClose,
+  pending,
+  saveError,
+}: Props & { game: GameDto }) {
+  const [whiteScore, setWhiteScore] = useState(String(game.whiteScore))
+  const [blackScore, setBlackScore] = useState(String(game.blackScore))
+  const [scoreError, setScoreError] = useState('')
 
   const handleSave = () => {
     const ws = parseScore(whiteScore)
@@ -47,30 +56,24 @@ export function EditScoreDialog({ open, game, pointsPerGame = 1, onSave, onClose
     onSave(ws, bs)
   }
 
-  const handleClose = () => {
-    setWhiteScore('')
-    setBlackScore('')
-    onClose()
-  }
-
   return (
     <Dialog
       title="Sätt poängresultat"
-      open={open}
-      onClose={handleClose}
+      open
+      onClose={onClose}
       width={350}
       footer={
         <>
-          <button className="btn btn-primary" onClick={handleSave}>
+          <button className="btn btn-primary" disabled={pending} onClick={handleSave}>
             {sv.common.save}
           </button>
-          <button className="btn" onClick={handleClose}>
+          <button className="btn" onClick={onClose}>
             {sv.common.cancel}
           </button>
         </>
       }
     >
-      {scoreError && (
+      {(scoreError || saveError) && (
         <div
           data-testid="score-error"
           style={{
@@ -79,7 +82,7 @@ export function EditScoreDialog({ open, game, pointsPerGame = 1, onSave, onClose
             marginBottom: 8,
           }}
         >
-          {scoreError}
+          {scoreError || saveError}
         </div>
       )}
       {game && (
@@ -92,6 +95,7 @@ export function EditScoreDialog({ open, game, pointsPerGame = 1, onSave, onClose
           <div style={{ textAlign: 'center', marginBottom: 4 }}>Resultat:</div>
           <div className="form-row" style={{ justifyContent: 'center' }}>
             <input
+              disabled={pending}
               type="text"
               value={whiteScore}
               onChange={(e) => setWhiteScore(e.target.value)}
@@ -99,6 +103,7 @@ export function EditScoreDialog({ open, game, pointsPerGame = 1, onSave, onClose
             />
             <span style={{ margin: '0 8px' }}>-</span>
             <input
+              disabled={pending}
               type="text"
               value={blackScore}
               onChange={(e) => setBlackScore(e.target.value)}

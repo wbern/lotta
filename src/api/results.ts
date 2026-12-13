@@ -28,7 +28,7 @@ export async function setResultLocal(
         tournamentId,
         roundNr,
         boardNr,
-        resultType: req.resultType,
+        ...req,
         expectedPrior: req.expectedPrior,
       },
       deps,
@@ -130,12 +130,19 @@ export async function setResult(
       tournamentId,
       roundNr,
       boardNr,
-      resultType: req.resultType,
+      ...req,
       expectedPrior: req.expectedPrior,
     })
     if (outcome.status === 'conflict') throw new ResultConflictError(outcome.current)
     const round = await active.rounds.get(tournamentId, roundNr)
-    return round.games.find((g) => g.boardNr === boardNr)!
+    const game = round.games.find((g) => g.boardNr === boardNr)!
+    if (
+      (req.whiteScore !== undefined && req.whiteScore !== game.whiteScore) ||
+      (req.blackScore !== undefined && req.blackScore !== game.blackScore)
+    ) {
+      throw new ResultConflictError(game.resultType)
+    }
+    return game
   }
   return getDataProvider().results.set(tournamentId, roundNr, boardNr, req)
 }
