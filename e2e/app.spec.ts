@@ -503,7 +503,7 @@ test.describe('Dialogs', () => {
     await expect(dialog).toContainText('Hjälteturneringen 2025')
 
     // Cancel — don't actually delete
-    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await dialog.getByRole('button', { name: 'Avbryt' }).click()
     await expect(dialog).not.toBeVisible()
   })
 })

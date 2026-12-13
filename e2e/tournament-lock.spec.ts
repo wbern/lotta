@@ -106,7 +106,7 @@ test.describe('Tournament settings lock — seeded tournament', () => {
     await expect(okBtn).toBeEnabled()
 
     // Cancel — do not actually delete.
-    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Avbryt', exact: true }).click()
     await expect(dialog).not.toBeVisible()
   })
 })

@@ -102,6 +102,8 @@ export function Chess4SetupTab({ tournamentId }: Props) {
                 <input
                   key={`${c.id}-${c.chess4Members}`}
                   type="number"
+                  className="form-control"
+                  aria-label={`${sv.columns.teamSize} ${c.name}`}
                   min={0}
                   defaultValue={c.chess4Members}
                   onChange={(e) => {
@@ -115,7 +117,7 @@ export function Chess4SetupTab({ tournamentId }: Props) {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
                   }}
-                  style={{ width: 60, textAlign: 'right' }}
+                  style={{ width: 76, textAlign: 'right' }}
                 />
               </td>
             </tr>

@@ -656,7 +656,7 @@ function LivePageInner({
           <span className="live-room-code">{roomCode.toUpperCase()}</span>
           {sharedTournamentIds.length >= 2 && (
             <select
-              className={`shared-tournaments-select${sharedSetFlashing ? ' shared-tournaments-select--flash' : ''}`}
+              className={`form-control shared-tournaments-select${sharedSetFlashing ? ' shared-tournaments-select--flash' : ''}`}
               data-testid="shared-tournaments-select"
               aria-label="Välj turnering"
               value={selectedTournamentId ?? ''}

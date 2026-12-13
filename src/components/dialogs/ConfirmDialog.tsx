@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { sv } from '../../lib/swedish-text'
 import { Dialog } from './Dialog'
 
 interface Props {
@@ -18,7 +19,7 @@ export function ConfirmDialog({
   message,
   confirmText,
   confirmLabel = 'OK',
-  cancelLabel = 'Cancel',
+  cancelLabel = sv.common.cancel,
   onConfirm,
   onCancel,
 }: Props) {
@@ -52,6 +53,8 @@ export function ConfirmDialog({
           <label>
             Skriv <strong>{confirmText}</strong> för att bekräfta:
             <input
+              className="form-control"
+              style={{ display: 'block', width: '100%', marginTop: 4 }}
               data-testid="confirm-text-input"
               type="text"
               value={typed}

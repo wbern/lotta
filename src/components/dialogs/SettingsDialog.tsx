@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { deleteDatabase } from '../../db/persistence'
 import { useInstallPrompt } from '../../hooks/useInstallPrompt'
 import { useSettings, useUpdateSettings } from '../../hooks/useSettings'
@@ -23,6 +23,7 @@ interface Props {
 }
 
 export function SettingsDialog({ open, onClose }: Props) {
+  const id = useId()
   const { data: settings } = useSettings()
   const updateSettings = useUpdateSettings()
   const { theme, setTheme } = useTheme()
@@ -71,8 +72,10 @@ export function SettingsDialog({ open, onClose }: Props) {
       }
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-        <span>Namnvisning</span>
+        <label htmlFor={`${id}-name`}>Namnvisning</label>
         <select
+          id={`${id}-name`}
+          className="form-control"
           data-testid="name-presentation-select"
           value={playerPresentation}
           onChange={(e) => setPlayerPresentation(e.target.value)}
@@ -83,16 +86,18 @@ export function SettingsDialog({ open, onClose }: Props) {
         </select>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-        <span>
+        <label htmlFor={`${id}-rows`}>
           Radbryt publicerad alfabetisk lottningslista efter så här många rader (0=radbryt aldrig)
-        </span>
+        </label>
         <input
+          id={`${id}-rows`}
+          className="form-control"
           type="number"
           min={0}
           max={100}
           value={nrOfRows}
           onChange={(e) => setNrOfRows(Number(e.target.value))}
-          style={{ width: 60, marginLeft: 'auto', flexShrink: 0 }}
+          style={{ width: 80, marginLeft: 'auto', flexShrink: 0 }}
         />
       </div>
       <label style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 12 }}>
@@ -117,8 +122,10 @@ export function SettingsDialog({ open, onClose }: Props) {
       </label>
       <div className="menu-separator" />
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
-        <span>Utseende</span>
+        <label htmlFor={`${id}-theme`}>Utseende</label>
         <select
+          id={`${id}-theme`}
+          className="form-control"
           data-testid="theme-select"
           value={theme}
           onChange={(e) => setTheme(e.target.value as 'light' | 'dark' | 'system')}

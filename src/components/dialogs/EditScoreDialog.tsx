@@ -85,33 +85,31 @@ function ScoreForm({
           {scoreError || saveError}
         </div>
       )}
-      {game && (
-        <>
-          <div className="form-row" style={{ justifyContent: 'center', marginBottom: 8 }}>
-            <strong>{game.whitePlayer?.name || 'Vit'}</strong>
-            <span style={{ margin: '0 8px' }}>-</span>
-            <strong>{game.blackPlayer?.name || 'Svart'}</strong>
-          </div>
-          <div style={{ textAlign: 'center', marginBottom: 4 }}>Resultat:</div>
-          <div className="form-row" style={{ justifyContent: 'center' }}>
-            <input
-              disabled={pending}
-              type="text"
-              value={whiteScore}
-              onChange={(e) => setWhiteScore(e.target.value)}
-              style={{ width: 60, textAlign: 'center' }}
-            />
-            <span style={{ margin: '0 8px' }}>-</span>
-            <input
-              disabled={pending}
-              type="text"
-              value={blackScore}
-              onChange={(e) => setBlackScore(e.target.value)}
-              style={{ width: 60, textAlign: 'center' }}
-            />
-          </div>
-        </>
-      )}
+      <div className="score-entry">
+        <div>Resultat:</div>
+        <label>
+          <strong>{game.whitePlayer?.name || 'Vit'}</strong>
+          <input
+            className="form-control"
+            disabled={pending}
+            type="text"
+            inputMode="decimal"
+            value={whiteScore}
+            onChange={(e) => setWhiteScore(e.target.value)}
+          />
+        </label>
+        <label>
+          <strong>{game.blackPlayer?.name || 'Svart'}</strong>
+          <input
+            className="form-control"
+            disabled={pending}
+            type="text"
+            inputMode="decimal"
+            value={blackScore}
+            onChange={(e) => setBlackScore(e.target.value)}
+          />
+        </label>
+      </div>
     </Dialog>
   )
 }

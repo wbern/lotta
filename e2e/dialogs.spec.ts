@@ -1569,23 +1569,23 @@ test.describe('Ångra lottning confirm dialog', () => {
     await expect(dialog).toContainText('resultat')
   })
 
-  test('has "Cancel" and "OK" buttons (ConfirmDialog style)', async ({ page }) => {
+  test('has "Avbryt" and "OK" buttons (ConfirmDialog style)', async ({ page }) => {
     await page.getByTestId('menu-bar').getByRole('button', { name: 'Lotta' }).click()
     await page.getByTestId('menu-dropdown').getByText('Ångra lottning').click()
 
     const dialog = page.getByTestId('dialog-overlay')
-    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Avbryt' })).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'OK' })).toBeVisible()
   })
 
-  test('closes on Cancel click without unpairing', async ({ page }) => {
+  test('closes on Avbryt click without unpairing', async ({ page }) => {
     await page.getByTestId('menu-bar').getByRole('button', { name: 'Lotta' }).click()
     await page.getByTestId('menu-dropdown').getByText('Ångra lottning').click()
 
     const dialog = page.getByTestId('dialog-overlay')
     await expect(dialog).toBeVisible()
 
-    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await dialog.getByRole('button', { name: 'Avbryt' }).click()
     await expect(dialog).not.toBeVisible()
 
     // Pairings should still be visible
@@ -1654,21 +1654,21 @@ test.describe('Delete tournament confirm dialog', () => {
     await expect(dialog).toContainText('Hjälteturneringen 2025')
   })
 
-  test('has "Cancel" and "OK" buttons', async ({ page }) => {
+  test('has "Avbryt" and "OK" buttons', async ({ page }) => {
     await page.getByTestId('menu-bar').getByRole('button', { name: 'Turnering' }).click()
     await page.getByTestId('menu-dropdown').getByText('Ta bort').click()
 
     const dialog = page.getByTestId('dialog-overlay')
-    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Avbryt' })).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'OK' })).toBeVisible()
   })
 
-  test('closes on Cancel without deleting', async ({ page }) => {
+  test('closes on Avbryt without deleting', async ({ page }) => {
     await page.getByTestId('menu-bar').getByRole('button', { name: 'Turnering' }).click()
     await page.getByTestId('menu-dropdown').getByText('Ta bort').click()
 
     const dialog = page.getByTestId('dialog-overlay')
-    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await dialog.getByRole('button', { name: 'Avbryt' }).click()
     await expect(dialog).not.toBeVisible()
 
     // Tournament should still be selected
@@ -1816,5 +1816,58 @@ test.describe('Seed players — tournament players tab refresh', () => {
     await expect(tableRows.first()).toBeVisible()
     const rowCount = await tableRows.count()
     expect(rowCount).toBe(5)
+  })
+})
+
+test.describe('control layout', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('settings fields inherit the app font and have labels', async ({ page }) => {
+    await page.getByTestId('menu-bar').getByRole('button', { name: 'Inställningar' }).click()
+    await page.getByTestId('menu-dropdown').getByText('Inställningar').click()
+    const fields = page.getByTestId('dialog-overlay').locator('select,input[type="number"]')
+    await expect(fields).toHaveCount(3)
+    for (const field of await fields.all()) {
+      await expect(field).toHaveCSS('font-size', '16px')
+      await expect(field).toHaveCSS('font-family', /Hanken Grotesk/)
+      await expect(field).toHaveAccessibleName(/.+/)
+    }
+  })
+
+  test('each score stays under its own player name', async ({ page }) => {
+    await selectTournament(page, 'Hjälteturneringen 2025')
+    await page.getByTestId('data-table').locator('tbody tr').first().click({ button: 'right' })
+    await page.getByText('Editera poäng', { exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Sätt poängresultat' })
+    const scores = dialog.getByRole('textbox')
+    await expect(scores).toHaveCount(2)
+    for (const [index, score] of (await scores.all()).entries()) {
+      await expect(score).toHaveAccessibleName(
+        await dialog.locator('strong').nth(index).innerText(),
+      )
+      await expect(score).toHaveCSS('font-size', '16px')
+    }
+    const [white, black] = await scores.evaluateAll((inputs) =>
+      inputs.map((input) => input.getBoundingClientRect().top),
+    )
+    expect(white).toEqual(black)
+  })
+
+  test('player actions fit inside the footer even on narrow screens', async ({ page }) => {
+    await selectTournament(page, 'Hjälteturneringen 2025')
+    await page.getByTestId('menu-bar').getByRole('button', { name: 'Spelare' }).click()
+    await page
+      .getByTestId('menu-dropdown')
+      .getByRole('button', { name: 'Turneringsspelare', exact: true })
+      .click()
+    const dialog = page.getByTestId('dialog-overlay')
+    await dialog.getByRole('button', { name: 'Skapa eller editera spelare' }).click()
+    const actions = dialog.getByTestId('dialog-footer').getByRole('button')
+    await expect(actions).toHaveCount(4)
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 })
+      for (const action of await actions.all())
+        await expect(action).toBeInViewport({ ratio: 1, timeout: 1500 })
+    }
   })
 })

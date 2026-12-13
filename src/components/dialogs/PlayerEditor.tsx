@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { sv } from '../../lib/swedish-text'
 import type { ClubDto, PlayerDto } from '../../types/api'
 
@@ -35,6 +35,7 @@ export function PlayerEditor({
   onDeleteClub,
   defaultWithdrawRound = 1,
 }: Props) {
+  const fieldId = useId()
   const [editorTab, setEditorTab] = useState<'main' | 'fide' | 'other'>('main')
   const update = (fields: Partial<PlayerDto>) => onChange({ ...player, ...fields })
 
@@ -82,8 +83,9 @@ export function PlayerEditor({
       )}
 
       <div className="form-group">
-        <label>{sv.player.firstName}</label>
+        <label htmlFor={`${fieldId}-firstName`}>{sv.player.firstName}</label>
         <input
+          id={`${fieldId}-firstName`}
           data-testid="first-name-input"
           type="text"
           value={player.firstName || ''}
@@ -91,8 +93,9 @@ export function PlayerEditor({
         />
       </div>
       <div className="form-group">
-        <label>{sv.player.lastName}</label>
+        <label htmlFor={`${fieldId}-lastName`}>{sv.player.lastName}</label>
         <input
+          id={`${fieldId}-lastName`}
           data-testid="last-name-input"
           type="text"
           value={player.lastName || ''}
@@ -101,9 +104,10 @@ export function PlayerEditor({
       </div>
 
       <div className="form-group">
-        <label>{sv.player.club}</label>
+        <label htmlFor={`${fieldId}-club`}>{sv.player.club}</label>
         <div className="club-row">
           <select
+            id={`${fieldId}-club`}
             data-testid="club-select"
             value={player.clubIndex || 0}
             onChange={(e) => update({ clubIndex: Number(e.target.value) })}
@@ -174,8 +178,9 @@ export function PlayerEditor({
           </label>
           {(player.withdrawnFromRound ?? -1) >= 1 && (
             <div className="form-group" style={{ marginLeft: 24 }}>
-              <label>{sv.player.fromRound}</label>
+              <label htmlFor={`${fieldId}-fromRound`}>{sv.player.fromRound}</label>
               <input
+                id={`${fieldId}-fromRound`}
                 data-testid="withdrawn-round-input"
                 type="number"
                 min={1}
@@ -196,8 +201,9 @@ export function PlayerEditor({
           </label>
           {(player.manualTiebreak ?? 0) !== 0 && (
             <div className="form-group" style={{ marginLeft: 24 }}>
-              <label>{sv.player.tiebreakValue}</label>
+              <label htmlFor={`${fieldId}-tiebreakValue`}>{sv.player.tiebreakValue}</label>
               <input
+                id={`${fieldId}-tiebreakValue`}
                 data-testid="tiebreak-value-input"
                 type="number"
                 value={player.manualTiebreak || 0}
@@ -238,16 +244,18 @@ export function PlayerEditor({
       {editorTab === 'main' && (
         <div>
           <div className="form-group">
-            <label>{sv.player.title}</label>
+            <label htmlFor={`${fieldId}-title`}>{sv.player.title}</label>
             <input
+              id={`${fieldId}-title`}
               type="text"
               value={player.title || ''}
               onChange={(e) => update({ title: e.target.value })}
             />
           </div>
           <div className="form-group">
-            <label>{sv.columns.group}</label>
+            <label htmlFor={`${fieldId}-group`}>{sv.columns.group}</label>
             <input
+              id={`${fieldId}-group`}
               type="text"
               value={player.playerGroup || ''}
               onChange={(e) => update({ playerGroup: e.target.value })}
@@ -255,8 +263,12 @@ export function PlayerEditor({
           </div>
 
           <div className="form-group">
-            <label>{sv.player.sex}</label>
-            <select value={player.sex || ''} onChange={(e) => update({ sex: e.target.value })}>
+            <label htmlFor={`${fieldId}-sex`}>{sv.player.sex}</label>
+            <select
+              id={`${fieldId}-sex`}
+              value={player.sex || ''}
+              onChange={(e) => update({ sex: e.target.value })}
+            >
               <option value="">---</option>
               <option value="M">M</option>
               <option value="K">K</option>
@@ -264,8 +276,9 @@ export function PlayerEditor({
           </div>
 
           <div className="form-group">
-            <label>{sv.player.birthdate}</label>
+            <label htmlFor={`${fieldId}-birthdate`}>{sv.player.birthdate}</label>
             <input
+              id={`${fieldId}-birthdate`}
               type="text"
               value={player.birthdate || ''}
               onChange={(e) => update({ birthdate: e.target.value })}
@@ -291,16 +304,18 @@ export function PlayerEditor({
           {fideRatingRows.map(({ label, ratingKey, kKey }) => (
             <div className="form-row" key={ratingKey}>
               <div className="form-group">
-                <label>{label}</label>
+                <label htmlFor={`${fieldId}-${ratingKey}`}>{label}</label>
                 <input
+                  id={`${fieldId}-${ratingKey}`}
                   type="number"
                   value={player[ratingKey] || 0}
                   onChange={(e) => update({ [ratingKey]: Number(e.target.value) })}
                 />
               </div>
               <div className="form-group">
-                <label>{sv.player.kFactor}</label>
+                <label htmlFor={`${fieldId}-${kKey}`}>{sv.player.kFactor}</label>
                 <input
+                  id={`${fieldId}-${kKey}`}
                   type="number"
                   value={player[kKey] || 0}
                   onChange={(e) => update({ [kKey]: Number(e.target.value) })}
@@ -314,24 +329,27 @@ export function PlayerEditor({
       {editorTab === 'other' && (
         <div>
           <div className="form-group">
-            <label>{sv.player.ssfId}</label>
+            <label htmlFor={`${fieldId}-ssfId`}>{sv.player.ssfId}</label>
             <input
+              id={`${fieldId}-ssfId`}
               type="number"
               value={player.ssfId || 0}
               onChange={(e) => update({ ssfId: Number(e.target.value) })}
             />
           </div>
           <div className="form-group">
-            <label>{sv.player.federation}</label>
+            <label htmlFor={`${fieldId}-federation`}>{sv.player.federation}</label>
             <input
+              id={`${fieldId}-federation`}
               type="text"
               value={player.federation || ''}
               onChange={(e) => update({ federation: e.target.value })}
             />
           </div>
           <div className="form-group">
-            <label>{sv.player.fideId}</label>
+            <label htmlFor={`${fieldId}-fideId`}>{sv.player.fideId}</label>
             <input
+              id={`${fieldId}-fideId`}
               type="number"
               value={player.fideId || 0}
               onChange={(e) => update({ fideId: Number(e.target.value) })}

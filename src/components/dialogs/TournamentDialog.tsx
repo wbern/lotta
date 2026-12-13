@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   BERGER_CLUB_RESTRICTION,
   bergerRoundCounts,
@@ -92,6 +92,7 @@ export function TournamentDialog({
   onClose,
   onCreated,
 }: Props) {
+  const fieldId = useId()
   const { data: existing } = useTournament(tournamentId)
   const { data: players } = useTournamentPlayers(
     open && existing && !existing.roundsPlayed ? tournamentId : undefined,
@@ -393,11 +394,12 @@ export function TournamentDialog({
         </div>
       )}
       <div className="form-group">
-        <label>
+        <label htmlFor={`${fieldId}-name`}>
           Turnering<span className="required-asterisk">*</span>
         </label>
         <div style={{ display: 'flex', gap: 4 }}>
           <input
+            id={`${fieldId}-name`}
             data-testid="tournament-name-input"
             type="text"
             value={form.name}
@@ -414,12 +416,13 @@ export function TournamentDialog({
         </div>
       </div>
       <div className="form-group">
-        <label>
+        <label htmlFor={`${fieldId}-group`}>
           {sv.columns.group}
           <span className="required-asterisk">*</span>
         </label>
         <div style={{ display: 'flex', gap: 4 }}>
           <input
+            id={`${fieldId}-group`}
             data-testid="tournament-group-input"
             type="text"
             value={form.group}
@@ -470,8 +473,9 @@ export function TournamentDialog({
             {sv.tournament.chess4}
           </label>
           <div className="form-group">
-            <label>Poängsystem</label>
+            <label htmlFor={`${fieldId}-pointSystem`}>Poängsystem</label>
             <select
+              id={`${fieldId}-pointSystem`}
               data-testid="tournament-point-system-select"
               value={currentPreset}
               onChange={(e) => handlePresetChange(e.target.value as PointSystemPreset)}
@@ -498,8 +502,9 @@ export function TournamentDialog({
           </div>
 
           <div className="form-group">
-            <label>{sv.tournament.pairingSystem}</label>
+            <label htmlFor={`${fieldId}-pairingSystem`}>{sv.tournament.pairingSystem}</label>
             <select
+              id={`${fieldId}-pairingSystem`}
               data-testid="tournament-pairing-system-select"
               value={form.pairingSystem}
               onChange={(e) => update({ pairingSystem: e.target.value })}
@@ -512,8 +517,9 @@ export function TournamentDialog({
           </div>
 
           <div className="form-group">
-            <label>{sv.tournament.initialPairing}</label>
+            <label htmlFor={`${fieldId}-initialPairing`}>{sv.tournament.initialPairing}</label>
             <select
+              id={`${fieldId}-initialPairing`}
               data-testid="tournament-initial-pairing-select"
               value={form.initialPairing}
               onChange={(e) => update({ initialPairing: e.target.value })}
@@ -526,8 +532,9 @@ export function TournamentDialog({
 
           <div className="form-row" style={{ alignItems: 'flex-end', marginBottom: 12 }}>
             <div className="form-group" style={{ flex: 1 }}>
-              <label>{sv.tournament.ratingChoice}</label>
+              <label htmlFor={`${fieldId}-ratingChoice`}>{sv.tournament.ratingChoice}</label>
               <select
+                id={`${fieldId}-ratingChoice`}
                 data-testid="tournament-rating-choice-select"
                 value={form.ratingChoice}
                 onChange={(e) => update({ ratingChoice: e.target.value })}
@@ -577,8 +584,9 @@ export function TournamentDialog({
           </div>
 
           <div className="form-group">
-            <label>{sv.tournament.nrOfRounds}</label>
+            <label htmlFor={`${fieldId}-nrOfRounds`}>{sv.tournament.nrOfRounds}</label>
             <input
+              id={`${fieldId}-nrOfRounds`}
               data-testid="tournament-nr-of-rounds-input"
               type="number"
               value={form.nrOfRounds}
@@ -603,6 +611,7 @@ export function TournamentDialog({
               <div className="tiebreak-list-container">
                 <div className="tiebreak-list-label">{sv.tournament.availableTiebreaks}</div>
                 <select
+                  aria-label={sv.tournament.availableTiebreaks}
                   data-testid="tournament-tiebreak-available-list"
                   className="tiebreak-list"
                   size={8}
@@ -648,6 +657,7 @@ export function TournamentDialog({
               <div className="tiebreak-list-container">
                 <div className="tiebreak-list-label">{sv.tournament.selectedTiebreaks}</div>
                 <select
+                  aria-label={sv.tournament.selectedTiebreaks}
                   data-testid="tournament-tiebreak-selected-list"
                   className="tiebreak-list"
                   size={8}
@@ -720,8 +730,9 @@ export function TournamentDialog({
 
           {manualMode && (
             <div className="form-group">
-              <label>{sv.tournament.pointsPerGame}</label>
+              <label htmlFor={`${fieldId}-pointsPerGame`}>{sv.tournament.pointsPerGame}</label>
               <input
+                id={`${fieldId}-pointsPerGame`}
                 data-testid="tournament-points-per-game-input"
                 type="number"
                 value={form.pointsPerGame}
@@ -745,8 +756,9 @@ export function TournamentDialog({
             Dessa uppgifter behövs endast om man vill publicera sidor på internet.
           </p>
           <div className="form-group">
-            <label>Lottning html-fil</label>
+            <label htmlFor={`${fieldId}-pairingFile`}>Lottning html-fil</label>
             <input
+              id={`${fieldId}-pairingFile`}
               type="text"
               value={form.resultsPage || ''}
               onChange={(e) => update({ resultsPage: e.target.value })}
@@ -754,8 +766,9 @@ export function TournamentDialog({
             />
           </div>
           <div className="form-group">
-            <label>Ställning html-fil</label>
+            <label htmlFor={`${fieldId}-standingsFile`}>Ställning html-fil</label>
             <input
+              id={`${fieldId}-standingsFile`}
               type="text"
               value={form.standingsPage || ''}
               onChange={(e) => update({ standingsPage: e.target.value })}
@@ -763,8 +776,9 @@ export function TournamentDialog({
             />
           </div>
           <div className="form-group">
-            <label>Spelarlista html-fil</label>
+            <label htmlFor={`${fieldId}-playersFile`}>Spelarlista html-fil</label>
             <input
+              id={`${fieldId}-playersFile`}
               type="text"
               value={form.playerListPage || ''}
               onChange={(e) => update({ playerListPage: e.target.value })}
@@ -772,8 +786,9 @@ export function TournamentDialog({
             />
           </div>
           <div className="form-group">
-            <label>Korstabell html-fil</label>
+            <label htmlFor={`${fieldId}-crosstableFile`}>Korstabell html-fil</label>
             <input
+              id={`${fieldId}-crosstableFile`}
               type="text"
               value={form.roundForRoundPage || ''}
               onChange={(e) => update({ roundForRoundPage: e.target.value })}
@@ -781,8 +796,11 @@ export function TournamentDialog({
             />
           </div>
           <div className="form-group">
-            <label>Klubbställning html-fil (Schack4an ställning)</label>
+            <label htmlFor={`${fieldId}-clubStandingsFile`}>
+              Klubbställning html-fil (Schack4an ställning)
+            </label>
             <input
+              id={`${fieldId}-clubStandingsFile`}
               type="text"
               value={form.clubStandingsPage || ''}
               onChange={(e) => update({ clubStandingsPage: e.target.value })}
@@ -798,16 +816,18 @@ export function TournamentDialog({
             Uppgifter för ELO-registrering till FIDE
           </p>
           <div className="form-group">
-            <label>Stad</label>
+            <label htmlFor={`${fieldId}-city`}>Stad</label>
             <input
+              id={`${fieldId}-city`}
               type="text"
               value={form.city || ''}
               onChange={(e) => update({ city: e.target.value })}
             />
           </div>
           <div className="form-group">
-            <label>Federation</label>
+            <label htmlFor={`${fieldId}-federation`}>Federation</label>
             <input
+              id={`${fieldId}-federation`}
               type="text"
               value={form.federation || ''}
               onChange={(e) => update({ federation: e.target.value })}
@@ -815,8 +835,9 @@ export function TournamentDialog({
             />
           </div>
           <div className="form-group">
-            <label>Startdatum</label>
+            <label htmlFor={`${fieldId}-startDate`}>Startdatum</label>
             <input
+              id={`${fieldId}-startDate`}
               type="text"
               value={form.startDate || ''}
               onChange={(e) => update({ startDate: e.target.value })}
@@ -825,8 +846,9 @@ export function TournamentDialog({
             />
           </div>
           <div className="form-group">
-            <label>Slutdatum</label>
+            <label htmlFor={`${fieldId}-endDate`}>Slutdatum</label>
             <input
+              id={`${fieldId}-endDate`}
               type="text"
               value={form.endDate || ''}
               onChange={(e) => update({ endDate: e.target.value })}
@@ -835,24 +857,27 @@ export function TournamentDialog({
             />
           </div>
           <div className="form-group">
-            <label>Huvuddomare</label>
+            <label htmlFor={`${fieldId}-chiefArbiter`}>Huvuddomare</label>
             <input
+              id={`${fieldId}-chiefArbiter`}
               type="text"
               value={form.chiefArbiter || ''}
               onChange={(e) => update({ chiefArbiter: e.target.value })}
             />
           </div>
           <div className="form-group">
-            <label>{sv.tournament.deputyArbiter}</label>
+            <label htmlFor={`${fieldId}-deputyArbiter`}>{sv.tournament.deputyArbiter}</label>
             <input
+              id={`${fieldId}-deputyArbiter`}
               type="text"
               value={form.deputyArbiter || ''}
               onChange={(e) => update({ deputyArbiter: e.target.value })}
             />
           </div>
           <div className="form-group">
-            <label>Betänketid</label>
+            <label htmlFor={`${fieldId}-timeControl`}>Betänketid</label>
             <input
+              id={`${fieldId}-timeControl`}
               type="text"
               value={form.timeControl || ''}
               onChange={(e) => update({ timeControl: e.target.value })}
@@ -866,6 +891,7 @@ export function TournamentDialog({
               <div>
                 <div className="form-row" style={{ marginBottom: 4 }}>
                   <div
+                    id={`${fieldId}-round-number-label`}
                     style={{
                       textAlign: 'center',
                       fontSize: 'var(--font-size-small)',
@@ -875,6 +901,7 @@ export function TournamentDialog({
                     Rond
                   </div>
                   <div
+                    id={`${fieldId}-round-date-label`}
                     style={{
                       textAlign: 'center',
                       fontSize: 'var(--font-size-small)',
@@ -886,6 +913,7 @@ export function TournamentDialog({
                 </div>
                 <div className="form-row">
                   <input
+                    aria-labelledby={`${fieldId}-round-number-label`}
                     type="number"
                     min={1}
                     value={newRoundNr}
@@ -893,6 +921,7 @@ export function TournamentDialog({
                     style={{ width: 50 }}
                   />
                   <input
+                    aria-labelledby={`${fieldId}-round-date-label`}
                     type="text"
                     value={newRoundDate}
                     onChange={(e) => setNewRoundDate(e.target.value)}
@@ -943,6 +972,7 @@ export function TournamentDialog({
                   Rondlista
                 </div>
                 <select
+                  aria-label="Rondlista"
                   size={6}
                   style={{
                     width: 140,

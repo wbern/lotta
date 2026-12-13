@@ -120,6 +120,7 @@ export function SeedPlayersDialog({ open, onClose, tournamentId }: Props) {
           Antal spelare:
           <input
             type="number"
+            className="form-control"
             min={1}
             max={500}
             value={count}
@@ -144,6 +145,7 @@ export function SeedPlayersDialog({ open, onClose, tournamentId }: Props) {
             <input
               data-testid="seed-club-count"
               type="number"
+              className="form-control"
               min={1}
               max={50}
               value={clubCount}
@@ -155,6 +157,7 @@ export function SeedPlayersDialog({ open, onClose, tournamentId }: Props) {
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           Lägg till i turnering:
           <select
+            className="form-control"
             data-testid="seed-target-select"
             value={target}
             onChange={(e) => setTarget(e.target.value)}

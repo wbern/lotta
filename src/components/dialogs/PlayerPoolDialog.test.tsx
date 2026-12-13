@@ -129,7 +129,7 @@ describe('PlayerPoolDialog discard-changes confirm', () => {
     fireEvent.click(screen.getByText('Spelarpool'))
     fireEvent.doubleClick(screen.getByText('Anna Svensson'))
 
-    fireEvent.click(screen.getByText('Cancel'))
+    fireEvent.click(screen.getByText('Avbryt'))
 
     expect(screen.queryByText('Osparade ändringar')).toBeNull()
     fireEvent.click(screen.getByText('Skapa eller editera spelare'))
