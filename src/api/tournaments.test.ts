@@ -4,6 +4,7 @@ import { deleteDatabase } from '../db/persistence.ts'
 import { setLocalProviderFactory } from './active-provider.ts'
 import { dispatchBroadcast } from './broadcast-hook.ts'
 import { getLocalProvider } from './local-data-provider.ts'
+import { pairNextRoundLocal } from './rounds.ts'
 import { setDatabaseService } from './service-provider.ts'
 import {
   createTournament,
@@ -32,6 +33,70 @@ describe('tournaments API (local)', () => {
   afterEach(async () => {
     service.close()
     await deleteDatabase()
+  })
+
+  const berger = {
+    name: 'Berger',
+    group: 'A',
+    pairingSystem: 'Berger',
+    initialPairing: 'Rating',
+    nrOfRounds: 3,
+    barredPairing: false,
+    compensateWeakPlayerPP: false,
+    pointsPerGame: 1,
+    chess4: false,
+    ratingChoice: 'ELO',
+    showELO: true,
+    showGroup: false,
+  }
+
+  it('rejects Berger with a club restriction on create and update', async () => {
+    const conflicting = { ...berger, barredPairing: true }
+    await expect(createTournament(conflicting)).rejects.toThrow('klubbspärr')
+    const t = await createTournament({ ...conflicting, pairingSystem: 'Monrad' })
+    await expect(updateTournament(t.id, conflicting)).rejects.toThrow('klubbspärr')
+    expect(await getTournament(t.id)).toMatchObject({
+      pairingSystem: 'Monrad',
+      barredPairing: true,
+    })
+    await expect(updateTournament(t.id, berger)).resolves.toMatchObject({
+      pairingSystem: 'Berger',
+      barredPairing: false,
+    })
+  })
+
+  it('rejects pairing a legacy Berger tournament with a club restriction', async () => {
+    const t = service.tournaments.importLegacy({ ...berger, barredPairing: true })
+    service.tournamentPlayers.add(t.id, { firstName: 'Ada' })
+    service.tournamentPlayers.add(t.id, { firstName: 'Bea' })
+    await expect(pairNextRoundLocal(t.id)).rejects.toThrow('klubbspärr')
+    expect(service.games.listRounds(t.id)).toEqual([])
+    await updateTournament(t.id, { ...berger, nrOfRounds: 1 })
+    await expect(pairNextRoundLocal(t.id)).resolves.toMatchObject({ roundNr: 1 })
+  })
+
+  it('preserves the historical plan when updating metadata on a paired legacy tournament', async () => {
+    const legacy = { ...berger, barredPairing: true }
+    const t = service.tournaments.importLegacy(legacy)
+    service.games.insertGame(t.id, 1, 1, null, null, 0, 0)
+    await expect(updateTournament(t.id, { ...legacy, name: 'Arkiverad' })).resolves.toMatchObject({
+      name: 'Arkiverad',
+      barredPairing: true,
+      nrOfRounds: 3,
+      roundsPlayed: 1,
+    })
+  })
+
+  it('locks the configured Berger round count after pairing', async () => {
+    const t = await createTournament(berger)
+    service.games.insertGame(t.id, 1, 1, null, null, 0, 0)
+    await expect(updateTournament(t.id, { ...berger, nrOfRounds: 2 })).rejects.toThrow(
+      'Kan inte ändra antal ronder',
+    )
+    await expect(updateTournament(t.id, { ...berger, nrOfRounds: 4 })).rejects.toThrow(
+      'Kan inte ändra antal ronder',
+    )
+    expect((await getTournament(t.id)).nrOfRounds).toBe(3)
   })
 
   it('creates, reads, updates, and deletes a tournament', async () => {

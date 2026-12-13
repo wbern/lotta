@@ -63,6 +63,40 @@ describe('pairBergerRound', () => {
     ])
   })
 
+  it.each(
+    Array.from({ length: 31 }, (_, index) => index + 2),
+  )('covers every pair and balances colors and byes in a full cycle of %i players', (count) => {
+    const players = Array.from({ length: count }, (_, index) => index + 1)
+    const odd = count % 2 === 1
+    const seats = odd ? [...players, null] : players
+    const roundCount = odd ? count : count - 1
+    const meetings = new Set<string>()
+    const tally = players.map(() => ({ white: 0, black: 0, bye: 0 }))
+    for (let round = 1; round <= roundCount; round++) {
+      const games = pairBergerRound(seats, round)
+      expect(games.flatMap((game) => [game.whitePlayerId, game.blackPlayerId])).toEqual(
+        expect.arrayContaining(seats),
+      )
+      expect(games).toHaveLength(seats.length / 2)
+      for (const { whitePlayerId: white, blackPlayerId: black } of games) {
+        if (white == null || black == null) {
+          tally[(white ?? black)! - 1].bye++
+        } else {
+          const key = [white, black].sort().join('-')
+          expect(meetings.has(key)).toBe(false)
+          meetings.add(key)
+          tally[white - 1].white++
+          tally[black - 1].black++
+        }
+      }
+    }
+    expect(meetings.size).toBe((count * (count - 1)) / 2)
+    for (const { white, black, bye } of tally) {
+      expect(bye).toBe(odd ? 1 : 0)
+      expect(Math.abs(white - black)).toBe(odd ? 0 : 1)
+    }
+  })
+
   it('generates all rounds for a 4-player round-robin', () => {
     const playerIds = [1, 2, 3, 4]
 

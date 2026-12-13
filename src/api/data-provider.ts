@@ -11,6 +11,7 @@ import type {
   StandingDto,
   TournamentDto,
   TournamentListItemDto,
+  UpdateBoardOptions,
 } from '../types/api'
 import type { PageUpdateMessage } from '../types/p2p'
 import type { CommandOutcome, SetResultCommand } from './result-command'
@@ -56,6 +57,7 @@ export interface DataProvider {
       boardNr: number,
       whitePlayerId: number | null,
       blackPlayerId: number | null,
+      options?: UpdateBoardOptions,
     ): Promise<void>
     deleteGame(tournamentId: number, roundNr: number, boardNr: number): Promise<void>
     deleteGames(tournamentId: number, roundNr: number, boardNrs: number[]): Promise<void>

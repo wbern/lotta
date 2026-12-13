@@ -87,7 +87,7 @@ describe('Derby migration', () => {
     expect(players[0].ratingN).toBe(1800)
   })
 
-  it('imports tournaments with all fields', async () => {
+  it.each(['Monrad', 'Berger'])('imports %s tournaments with all fields', async (system) => {
     const data: DerbyExport = {
       clubs: [],
       availablePlayers: [],
@@ -96,7 +96,7 @@ describe('Derby migration', () => {
           index: 1,
           tournament: 'Sommar-KM 2024',
           tournamentgroup: 'A',
-          pairingsystem: 'Monrad',
+          pairingsystem: system,
           initialpairing: 'Lottning',
           rounds: 7,
           barredpairing: 'Ja',
@@ -135,7 +135,11 @@ describe('Derby migration', () => {
     const db = getDatabaseService()
     const tournaments = db.tournaments.list()
     expect(tournaments).toHaveLength(1)
-    expect(tournaments[0].name).toBe('Sommar-KM 2024')
+    expect(db.tournaments.get(tournaments[0].id)).toMatchObject({
+      name: 'Sommar-KM 2024',
+      pairingSystem: system,
+      barredPairing: true,
+    })
   })
 
   it('imports tournament players and games with remapped IDs', async () => {

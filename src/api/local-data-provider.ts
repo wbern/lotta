@@ -66,8 +66,8 @@ export function getLocalProvider(): DataProvider {
     results: {
       set: (tid, roundNr, boardNr, req) => setResultLocal(tid, roundNr, boardNr, req),
       addGame: (tid, roundNr, whiteId, blackId) => addGameLocal(tid, roundNr, whiteId, blackId),
-      updateGame: (tid, roundNr, boardNr, whiteId, blackId) =>
-        updateGameLocal(tid, roundNr, boardNr, whiteId, blackId),
+      updateGame: (tid, roundNr, boardNr, whiteId, blackId, options) =>
+        updateGameLocal(tid, roundNr, boardNr, whiteId, blackId, options),
       deleteGame: (tid, roundNr, boardNr) => deleteGameLocal(tid, roundNr, boardNr),
       deleteGames: (tid, roundNr, boardNrs) => deleteGamesLocal(tid, roundNr, boardNrs),
     },

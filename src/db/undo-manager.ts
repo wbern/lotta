@@ -61,7 +61,7 @@ export class UndoManager {
     this.notify()
   }
 
-  async pushState(label: string, detail: string): Promise<void> {
+  async pushState(label: string, detail: string, data?: Uint8Array): Promise<void> {
     // If we're not at the end (user did undo then made a new mutation),
     // truncate everything after current position
     if (this.currentPosition < this.snapshotKeys.length - 1) {
@@ -71,9 +71,11 @@ export class UndoManager {
       this.auditEntries = this.auditEntries.filter((e) => e.snapshotIndex <= lastKeptKey)
     }
 
-    const data = getDatabaseService().export()
     const timestamp = Date.now()
-    const key = await saveSnapshotWithAudit({ data, timestamp }, { label, detail, timestamp })
+    const key = await saveSnapshotWithAudit(
+      { data: data ?? getDatabaseService().export(), timestamp },
+      { label, detail, timestamp },
+    )
 
     this.snapshotKeys.push(key)
     this.auditEntries.push({

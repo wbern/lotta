@@ -125,3 +125,19 @@ describe('EditScoreDialog score parsing', () => {
     expect(onSave).not.toHaveBeenCalled()
   })
 })
+
+it('isolates drafts and errors by board and allows clearing both fields', () => {
+  const props = { open: true, onSave: vi.fn(), onClose: vi.fn() }
+  const { rerender } = render(<EditScoreDialog {...props} game={game} />)
+  for (const input of screen.getAllByRole('textbox'))
+    fireEvent.change(input, { target: { value: '' } })
+  fireEvent.click(screen.getByText('Spara'))
+  expect(props.onSave).not.toHaveBeenCalled()
+  expect(screen.getByTestId('score-error')).toBeTruthy()
+  rerender(<EditScoreDialog {...props} game={{ ...game, boardNr: 2, whiteScore: 0.75 }} />)
+  expect(screen.queryByTestId('score-error')).toBeNull()
+  expect(screen.getAllByRole('textbox').map((i) => (i as HTMLInputElement).value)).toEqual([
+    '0.75',
+    '0',
+  ])
+})

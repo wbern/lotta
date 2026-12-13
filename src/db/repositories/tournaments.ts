@@ -1,4 +1,5 @@
 import type { Database } from 'sql.js'
+import { BERGER_CLUB_RESTRICTION, hasBergerClubConflict } from '../../domain/pairing-berger.ts'
 import { normaliseRatingChoice } from '../../domain/ratings.ts'
 import { LOCK_GUARDS, tournamentLockState } from '../../domain/tournament-lock.ts'
 import { validateTournamentRequest } from '../../domain/validation.ts'
@@ -81,6 +82,16 @@ export class TournamentRepository {
   }
 
   create(req: CreateTournamentRequest): TournamentDto {
+    if (hasBergerClubConflict(req)) throw new Error(BERGER_CLUB_RESTRICTION)
+    return this.insert(req)
+  }
+
+  // The Derby import preserves historical settings. Pairing still checks compatibility.
+  importLegacy(req: CreateTournamentRequest): TournamentDto {
+    return this.insert(req)
+  }
+
+  private insert(req: CreateTournamentRequest): TournamentDto {
     const validated = validateTournamentRequest(req)
     this.db.run(
       `INSERT INTO tournaments (
@@ -123,8 +134,14 @@ export class TournamentRepository {
     const req = { ...rawReq, ratingChoice: normaliseRatingChoice(rawReq.ratingChoice) }
     const validated = validateTournamentRequest(req)
     const current = this.get(id)
+    const locked = current && tournamentLockState(current) !== 'draft'
 
-    if (current && tournamentLockState(current) !== 'draft') {
+    // Keep an already paired legacy tournament editable without changing its schedule or rules.
+    if (hasBergerClubConflict(req) && !(locked && hasBergerClubConflict(current))) {
+      throw new Error(BERGER_CLUB_RESTRICTION)
+    }
+
+    if (locked) {
       for (const guard of LOCK_GUARDS) {
         if (guard.changed(current, req)) throw new Error(guard.message)
       }

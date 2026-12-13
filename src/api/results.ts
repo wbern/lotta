@@ -1,4 +1,4 @@
-import type { GameDto, SetResultRequest } from '../types/api'
+import type { GameDto, SetResultRequest, UpdateBoardOptions } from '../types/api'
 import { getActiveDataProvider, getDataProvider } from './active-provider'
 import { createCommandDeps, handleSetResult, ResultConflictError } from './result-command'
 import { getDatabaseService, withSave } from './service-provider'
@@ -28,7 +28,7 @@ export async function setResultLocal(
         tournamentId,
         roundNr,
         boardNr,
-        resultType: req.resultType,
+        ...req,
         expectedPrior: req.expectedPrior,
       },
       deps,
@@ -99,6 +99,7 @@ export async function updateGameLocal(
   boardNr: number,
   whitePlayerId: number | null,
   blackPlayerId: number | null,
+  options?: UpdateBoardOptions,
 ): Promise<void> {
   return withSave(
     () =>
@@ -108,6 +109,7 @@ export async function updateGameLocal(
         boardNr,
         whitePlayerId,
         blackPlayerId,
+        options,
       ),
     'Uppdatera bord',
     `Bord ${boardNr}`,
@@ -128,12 +130,19 @@ export async function setResult(
       tournamentId,
       roundNr,
       boardNr,
-      resultType: req.resultType,
+      ...req,
       expectedPrior: req.expectedPrior,
     })
     if (outcome.status === 'conflict') throw new ResultConflictError(outcome.current)
     const round = await active.rounds.get(tournamentId, roundNr)
-    return round.games.find((g) => g.boardNr === boardNr)!
+    const game = round.games.find((g) => g.boardNr === boardNr)!
+    if (
+      (req.whiteScore !== undefined && req.whiteScore !== game.whiteScore) ||
+      (req.blackScore !== undefined && req.blackScore !== game.blackScore)
+    ) {
+      throw new ResultConflictError(game.resultType)
+    }
+    return game
   }
   return getDataProvider().results.set(tournamentId, roundNr, boardNr, req)
 }
@@ -169,6 +178,7 @@ export async function updateGame(
   boardNr: number,
   whitePlayerId: number | null,
   blackPlayerId: number | null,
+  options?: UpdateBoardOptions,
 ): Promise<void> {
   return getDataProvider().results.updateGame(
     tournamentId,
@@ -176,5 +186,6 @@ export async function updateGame(
     boardNr,
     whitePlayerId,
     blackPlayerId,
+    options,
   )
 }

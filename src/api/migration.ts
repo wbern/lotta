@@ -206,7 +206,7 @@ export async function importDerbyJson(data: DerbyExport): Promise<MigrationResul
   }
 
   for (const t of data.tournaments) {
-    const created = db.tournaments.create({
+    const created = db.tournaments.importLegacy({
       name: t.tournament,
       group: t.tournamentgroup,
       pairingSystem: t.pairingsystem,

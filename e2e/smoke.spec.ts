@@ -260,3 +260,53 @@ test.describe('printing in dark mode', () => {
     })
   }
 })
+
+test('manual points survive corrections, changing boards and reload', async ({ page }) => {
+  const row = (n: number) => page.locator(`tr[data-board-nr="${n}"]`)
+  const dialog = page.getByTestId('dialog-overlay')
+  async function edit(n: number) {
+    await row(n).click({ button: 'right' })
+    await page.getByText('Editera poäng', { exact: true }).click()
+  }
+  for (const [w, b, label] of [
+    ['0,5', '0', '½-0'],
+    ['0,75', '0,25', '0,75-0,25'],
+  ]) {
+    await edit(1)
+    await dialog.locator('input').first().fill(w)
+    await dialog.locator('input').last().fill(b)
+    await dialog.getByText('Spara', { exact: true }).click()
+    await expect(dialog).toBeHidden()
+    await expect(row(1)).toContainText(label)
+  }
+  await edit(2)
+  for (const input of await dialog.locator('input').all()) await expect(input).toHaveValue('0')
+  await page.reload()
+  await waitForApi(page)
+  await selectTournament(page, 'Röktest')
+  await expect(row(1)).toContainText('0,75-0,25')
+})
+
+test('retry after a storage failure persists manual points across reload', async ({ page }) => {
+  const row = page.locator('tr[data-board-nr="1"]')
+  await row.click({ button: 'right' })
+  await page.getByText('Editera poäng', { exact: true }).click()
+  const dialog = page.getByTestId('dialog-overlay')
+  await dialog.locator('input').first().fill('0,5')
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function () {
+      IDBObjectStore.prototype.put = put
+      throw new DOMException('Full', 'QuotaExceededError')
+    }
+  })
+  await dialog.getByText('Spara', { exact: true }).click()
+  await expect(dialog.getByTestId('score-error')).toBeVisible()
+  await expect(dialog.locator('input').first()).toHaveValue('0,5')
+  await dialog.getByText('Spara', { exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await page.reload()
+  await waitForApi(page)
+  await selectTournament(page, 'Röktest')
+  await expect(row).toContainText('½-0')
+})

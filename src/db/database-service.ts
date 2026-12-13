@@ -9,7 +9,7 @@ import { GameRepository } from './repositories/games.ts'
 import { SettingsRepository } from './repositories/settings.ts'
 import { TournamentPlayerRepository } from './repositories/tournament-players.ts'
 import { TournamentRepository } from './repositories/tournaments.ts'
-import { createSchema, migrateSchema } from './schema.ts'
+import { createSchema, migrateSchema, validateBackupSchema } from './schema.ts'
 
 export class DatabaseService {
   readonly clubs: ClubRepository
@@ -48,12 +48,43 @@ export class DatabaseService {
     return new DatabaseService(db)
   }
 
+  static async createFromBackup(data: Uint8Array): Promise<DatabaseService> {
+    let db: Database | undefined
+    try {
+      const signature = new TextDecoder().decode(data.subarray(0, 16))
+      if (data.length < 100 || signature !== 'SQLite format 3\0') {
+        throw new Error('Invalid SQLite header')
+      }
+
+      db = await initDatabase(data)
+      const integrity = db.exec('PRAGMA integrity_check')[0]?.values
+      if (integrity?.length !== 1 || integrity[0][0] !== 'ok') {
+        throw new Error('SQLite integrity check failed')
+      }
+      migrateSchema(db)
+      const reference = await initDatabase()
+      try {
+        createSchema(reference)
+        validateBackupSchema(db, reference)
+      } finally {
+        reference.close()
+      }
+      if (db.exec('PRAGMA foreign_key_check').length > 0) {
+        throw new Error('SQLite foreign key check failed')
+      }
+      return new DatabaseService(db)
+    } catch (cause) {
+      db?.close()
+      throw new Error('Filen är inte en giltig säkerhetskopia från Lotta.', { cause })
+    }
+  }
+
   /**
    * Persist the in-memory database. Every write path ends here (withSave,
    * restore, undo/redo, Derby import), so this is also where readers are told
    * the data changed (ADR-0007).
    */
-  async save(): Promise<void> {
+  async save(activate?: () => void): Promise<void> {
     const data = this.db.export()
     try {
       await saveDatabase(data)
@@ -63,9 +94,12 @@ export class DatabaseService {
       emitSaveError(e)
       throw e
     } finally {
-      // Emitted even when persisting failed: the in-memory database (what every
-      // query reads) has already changed, and the screen must not disagree with
-      // it. The failure itself is surfaced by the save-error toast above.
+      // Regular writes have already changed the active database. A replacement
+      // becomes visible only after its transaction commits.
+      if (!activate) emitDataChanged()
+    }
+    if (activate) {
+      activate()
       emitDataChanged()
     }
   }

@@ -1,8 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
+import {
+  BERGER_CLUB_RESTRICTION,
+  bergerRoundCounts,
+  bergerScheduleWarning,
+  hasBergerClubConflict,
+  isBergerPlayerActive,
+} from '../../domain/pairing-berger'
 import { generateRandomName } from '../../domain/random-name'
 import { RATING_CHOICE_CODES, RATING_CHOICE_LABELS } from '../../domain/ratings'
 import { tiebreakLabel } from '../../domain/standings'
 import { isFieldLocked, tournamentLockState } from '../../domain/tournament-lock'
+import { useTournamentPlayers } from '../../hooks/useTournamentPlayers'
 import { useCreateTournament, useTournament, useUpdateTournament } from '../../hooks/useTournaments'
 import { DEFAULT_PUBLISH_PAGES } from '../../lib/filenames'
 import { sv } from '../../lib/swedish-text'
@@ -85,6 +93,9 @@ export function TournamentDialog({
   onCreated,
 }: Props) {
   const { data: existing } = useTournament(tournamentId)
+  const { data: players } = useTournamentPlayers(
+    open && existing && !existing.roundsPlayed ? tournamentId : undefined,
+  )
   const { data: presetTournament } = useTournament(presetFromTournamentId)
   const createMutation = useCreateTournament()
   const updateMutation = useUpdateTournament()
@@ -104,6 +115,13 @@ export function TournamentDialog({
   const isEdit = tournamentId != null
   const lockState = isEdit && existing ? tournamentLockState(existing) : 'draft'
   const scoringLocked = isFieldLocked('chess4', lockState)
+  const roundsLocked = isFieldLocked('nrOfRounds', lockState, existing?.pairingSystem)
+  const clubConflict = hasBergerClubConflict(form)
+  const playerCount = players?.filter(isBergerPlayerActive).length ?? 0
+  const bergerRounds =
+    form.pairingSystem === 'Berger' && !roundsLocked && playerCount >= 2
+      ? bergerRoundCounts(playerCount)
+      : null
 
   const wasOpen = useRef(open)
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -312,6 +330,10 @@ export function TournamentDialog({
   const handleSave = () => {
     if (!form.name.trim() || !form.group.trim()) {
       setSaveError(sv.tournament.nameAndGroupRequired)
+      return
+    }
+    if (clubConflict && !roundsLocked) {
+      setSaveError(BERGER_CLUB_RESTRICTION)
       return
     }
     if (isEdit && tournamentId != null) {
@@ -561,9 +583,17 @@ export function TournamentDialog({
               type="number"
               value={form.nrOfRounds}
               min={Math.max(1, existing?.roundsPlayed ?? 0)}
+              disabled={roundsLocked}
               onChange={(e) => update({ nrOfRounds: Number(e.target.value) })}
               style={{ width: 80 }}
             />
+            {roundsLocked && <p>Ångra lottningen för att ändra antal ronder i Berger.</p>}
+            {bergerRounds && form.nrOfRounds !== bergerRounds.full && (
+              <p>{bergerScheduleWarning(form.nrOfRounds, bergerRounds.full)}</p>
+            )}
+            {bergerRounds && form.nrOfRounds < bergerRounds.minimum && (
+              <p>Lottning kräver minst {bergerRounds.minimum} ronder med nuvarande spelarlista.</p>
+            )}
           </div>
 
           {/* Tiebreak management */}
@@ -670,6 +700,13 @@ export function TournamentDialog({
             />
             {sv.tournament.barredPairing}
           </label>
+          {clubConflict && (
+            <p>
+              {roundsLocked
+                ? 'Berger använder ingen klubbspärr. Ångra lottningen för att ändra lottningsinställningarna.'
+                : BERGER_CLUB_RESTRICTION}
+            </p>
+          )}
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
             <input
               data-testid="tournament-compensate-weak-checkbox"

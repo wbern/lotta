@@ -25,9 +25,15 @@ vi.mock('../../hooks/useTournaments', () => ({
   useUpdateTournament: () => mockMutationOverride.value ?? mockMutation,
 }))
 
+const mockPlayers = vi.hoisted(() => ({ value: [] }) as { value: { withdrawnFromRound: number }[] })
+vi.mock('../../hooks/useTournamentPlayers', () => ({
+  useTournamentPlayers: () => ({ data: mockPlayers.value }),
+}))
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  mockPlayers.value = []
   mockExisting.value = undefined
   mockMutationOverride.value = undefined
 })
@@ -62,6 +68,51 @@ const baseTournament: TournamentDto = {
   selectedTiebreaks: [],
   roundDates: [],
 } as unknown as TournamentDto
+
+describe('TournamentDialog Berger settings', () => {
+  it('warns when the saved plan would omit matches', () => {
+    mockExisting.value = { ...baseTournament, pairingSystem: 'Berger', nrOfRounds: 4 }
+    mockPlayers.value = Array.from({ length: 5 }, () => ({ withdrawnFromRound: -1 }))
+    render(<TournamentDialog open tournamentId={1} onClose={vi.fn()} />)
+    expect(screen.getByText(/Med 4 ronder möter inte alla varandra/)).toBeTruthy()
+  })
+
+  it('warns when the plan includes return matches', () => {
+    mockExisting.value = { ...baseTournament, pairingSystem: 'Berger', nrOfRounds: 6 }
+    mockPlayers.value = Array.from({ length: 5 }, () => ({ withdrawnFromRound: -1 }))
+    render(<TournamentDialog open tournamentId={1} onClose={vi.fn()} />)
+    expect(screen.getByText(/Efter 5 ronder blir det returmöten/)).toBeTruthy()
+  })
+
+  it('requires an explicit choice when Berger conflicts with the club restriction', () => {
+    mockExisting.value = { ...baseTournament, barredPairing: true }
+    render(<TournamentDialog open tournamentId={1} onClose={vi.fn()} />)
+    const checkbox = screen.getByTestId('tournament-barred-pairing-checkbox') as HTMLInputElement
+    fireEvent.change(screen.getByTestId('tournament-pairing-system-select'), {
+      target: { value: 'Berger' },
+    })
+    expect(checkbox.checked).toBe(true)
+    expect(screen.getByText(/Berger kan inte kombineras med klubbspärr/)).toBeTruthy()
+    fireEvent.click(screen.getByText('Spara'))
+    expect(mockMutate).not.toHaveBeenCalled()
+    fireEvent.click(checkbox)
+    fireEvent.click(screen.getByText('Spara'))
+    expect(mockMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        req: expect.objectContaining({ pairingSystem: 'Berger', barredPairing: false }),
+      }),
+      expect.any(Object),
+    )
+  })
+
+  it('locks the number of rounds for an already paired Berger tournament', () => {
+    mockExisting.value = { ...baseTournament, pairingSystem: 'Berger', roundsPlayed: 7 }
+    render(<TournamentDialog open tournamentId={1} onClose={vi.fn()} />)
+    expect((screen.getByTestId('tournament-nr-of-rounds-input') as HTMLInputElement).disabled).toBe(
+      true,
+    )
+  })
+})
 
 describe('TournamentDialog randomize buttons', () => {
   it('populates tournament name when randomize button is clicked', () => {

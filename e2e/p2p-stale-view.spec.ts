@@ -106,4 +106,28 @@ test.describe('P2P: host writes outside a mutation reach connected peers', () =>
     await expect(referee.locator('tr[data-board-nr="2"]')).toHaveCount(0, { timeout: 20_000 })
     await expect(referee.locator('tr[data-board-nr="1"]')).toBeVisible()
   })
+
+  test('referee saves fractional scores and corrects the same winner on the host', async ({
+    browser,
+  }) => {
+    hostCtx = await browser.newContext({ ignoreHTTPSErrors: true })
+    refCtx = await browser.newContext({ ignoreHTTPSErrors: true })
+    const host = await hostCtx.newPage()
+    const referee = await refCtx.newPage()
+    await connectReferee(referee, await hostStartLive(host))
+    for (const [white, black, display] of [
+      ['0,5', '0', '½-0'],
+      ['0,75', '0,25', '0,75-0,25'],
+    ]) {
+      await referee.locator('tr[data-board-nr="1"]').click({ button: 'right' })
+      await referee.getByText('Editera poäng', { exact: true }).click()
+      const dialog = referee.getByTestId('dialog-overlay')
+      await dialog.locator('input').nth(0).fill(white)
+      await dialog.locator('input').nth(1).fill(black)
+      await dialog.getByText('Spara', { exact: true }).click()
+      await expect(dialog).toBeHidden()
+      for (const page of [host, referee])
+        await expect(page.locator('tr[data-board-nr="1"]')).toContainText(display)
+    }
+  })
 })

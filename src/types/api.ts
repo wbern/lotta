@@ -102,6 +102,16 @@ export interface GameDto {
   resultDisplay: string
 }
 
+export type BoardSnapshot = Pick<GameDto, 'resultType' | 'whiteScore' | 'blackScore'> & {
+  whitePlayerId: number | null
+  blackPlayerId: number | null
+}
+
+export interface UpdateBoardOptions {
+  result?: 'preserve' | 'reset'
+  expected?: BoardSnapshot
+}
+
 export interface RoundDto {
   roundNr: number
   hasAllResults: boolean
@@ -153,6 +163,9 @@ export interface SetResultRequest {
   whiteScore?: number
   blackScore?: number
   expectedPrior?: ResultType
+  expectedBoard?: BoardSnapshot
+  /** Retry a rejected save even if the in-memory score already matches. */
+  retrySave?: boolean
 }
 
 export interface CreateTournamentRequest {

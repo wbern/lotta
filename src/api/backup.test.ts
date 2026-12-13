@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DatabaseService } from '../db/database-service.ts'
 import { initDatabase } from '../db/db.ts'
@@ -5,6 +6,8 @@ import { deleteDatabase } from '../db/persistence.ts'
 import { UndoManager } from '../db/undo-manager.ts'
 import { deleteUndoDatabase } from '../db/undo-persistence.ts'
 import { getUndoManager, setUndoManager } from '../db/undo-provider.ts'
+import { subscribeDataChanged } from '../lib/data-changed-bus.ts'
+import { subscribeSaveError } from '../lib/save-error-bus.ts'
 import {
   downloadBackup,
   downloadEncryptedBackup,
@@ -20,13 +23,16 @@ describe('backup API (local)', () => {
   let service: DatabaseService
 
   beforeEach(async () => {
+    await deleteUndoDatabase()
     service = await DatabaseService.create()
     setDatabaseService(service)
+    setUndoManager(await UndoManager.create())
   })
 
   afterEach(async () => {
     getDatabaseService().close()
     await deleteDatabase()
+    await deleteUndoDatabase()
   })
 
   it('downloads backup as a Blob', async () => {
@@ -185,6 +191,31 @@ describe('backup API (local)', () => {
     // Sanity: the row data still survives.
     expect(names.has('lastname')).toBe(true)
   })
+
+  it('restores a recorded legacy backup missing all three migrated columns', async () => {
+    const bytes = await readFile(
+      new URL('../../e2e/fixtures/lotta-em/backup-r1-paired.sqlite', import.meta.url),
+    )
+    await restoreBackup(new File([bytes], 'legacy.sqlite'))
+
+    const restored = getDatabaseService()
+    const tournament = restored.tournaments
+      .list()
+      .find((t) => t.name === 'Regionfinal Schackfyran 2')
+    expect(tournament).toBeDefined()
+    expect(restored.tournamentPlayers.list(tournament!.id)).toHaveLength(71)
+  })
+
+  it('restores an encrypted legacy backup with an empty tournament list', async () => {
+    const blob = await downloadEncryptedBackup('secret', true)
+    service.clubs.create({ name: 'SK Before' })
+
+    await restoreBackup(new File([blob], 'legacy.sqlite.enc'), 'secret')
+
+    const restored = getDatabaseService()
+    expect(restored.tournaments.list()).toEqual([])
+    expect(restored.clubs.list()).toEqual([])
+  })
 })
 
 describe('restoreBackup undo history', () => {
@@ -246,6 +277,19 @@ describe('restoreBackup undo history', () => {
     expect(clubNames()).toEqual(['SK Restored'])
   })
 
+  it('records successive restore states when two backups are submitted together', async () => {
+    const first = await backupFileWithClub('SK First')
+    const second = await backupFileWithClub('SK Second')
+    service.clubs.create({ name: 'SK Before' })
+    await manager.captureInitialState()
+
+    await Promise.all([restoreBackup(first), restoreBackup(second)])
+
+    expect(clubNames()).toEqual(['SK Second'])
+    expect(await undoLocal()).toBe(true)
+    expect(clubNames()).toEqual(['SK First'])
+  })
+
   it('given a corrupt file, when restoring, then the history and the active database are unchanged', async () => {
     service.clubs.create({ name: 'SK Before' })
     await manager.captureInitialState()
@@ -258,6 +302,82 @@ describe('restoreBackup undo history', () => {
     expect(getUndoManager().getTimeline()).toEqual(timelineBefore)
     expect(getDatabaseService()).toBe(service)
     expect(clubNames()).toEqual(['SK Before'])
+  })
+
+  it.each([
+    ['empty file', null],
+    ['unrelated SQLite', 'CREATE TABLE invoices (id INTEGER PRIMARY KEY)'],
+    ['partial Lotta schema', 'CREATE TABLE clubs ("index" INTEGER PRIMARY KEY, club TEXT)'],
+    ['Lotta schema missing a required column', 'ALTER TABLE tournaments DROP COLUMN showelo'],
+  ])('rejects an invalid backup (%s) without replacing the live database', async (_label, sql) => {
+    service.clubs.create({ name: 'SK Before' })
+    await service.save()
+    const savedBytes = service.export()
+    let file: File
+    if (sql === null) {
+      file = new File([], 'empty.sqlite')
+    } else {
+      const db = await initDatabase(sql.startsWith('ALTER') ? savedBytes : undefined)
+      try {
+        db.run(sql)
+        file = new File([new Uint8Array(db.export())], 'invalid.sqlite')
+      } finally {
+        db.close()
+      }
+    }
+
+    await expect(restoreBackup(file)).rejects.toThrow()
+
+    expect(getDatabaseService()).toBe(service)
+    expect(clubNames()).toEqual(['SK Before'])
+    expect(manager.getTimeline()).toEqual([])
+  })
+
+  it('rejects a truncated Lotta database that still has the SQLite header', async () => {
+    service.clubs.create({ name: 'SK Before' })
+    const data = service.export().slice(0, -4096)
+
+    await expect(restoreBackup(new File([data], 'truncated.sqlite'))).rejects.toThrow()
+
+    expect(getDatabaseService()).toBe(service)
+    expect(clubNames()).toEqual(['SK Before'])
+    expect(manager.getTimeline()).toEqual([])
+  })
+
+  it('keeps the active database, durable data and undo history when persisting a restore fails', async () => {
+    const file = await backupFileWithClub('SK Restored')
+    service.clubs.create({ name: 'SK Before' })
+    await service.save()
+    await manager.captureInitialState()
+    const changed = vi.fn()
+    const saveError = vi.fn()
+    const broadcast = vi.fn()
+    setBroadcastHook(broadcast)
+    const unsubscribe = subscribeDataChanged(changed)
+    const unsubscribeSaveError = subscribeSaveError(saveError)
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => {
+      throw new DOMException('Storage full', 'QuotaExceededError')
+    })
+
+    try {
+      await expect(restoreBackup(file)).rejects.toThrow('Storage full')
+      expect(getDatabaseService()).toBe(service)
+      expect(clubNames()).toEqual(['SK Before'])
+      expect(manager.getTimeline()).toEqual([])
+      expect(changed).not.toHaveBeenCalled()
+      expect(broadcast).not.toHaveBeenCalled()
+      expect(saveError).toHaveBeenCalledTimes(1)
+      const reloaded = await DatabaseService.create()
+      try {
+        expect(reloaded.clubs.list().map((club) => club.name)).toEqual(['SK Before'])
+      } finally {
+        reloaded.close()
+      }
+    } finally {
+      put.mockRestore()
+      unsubscribe()
+      unsubscribeSaveError()
+    }
   })
 
   it('given an encrypted backup, when the password is wrong, then no history entry is added', async () => {

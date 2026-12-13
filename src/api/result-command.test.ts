@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { ResultType } from '../types/api'
+import type { GameDto } from '../types/api'
 import { handleSetResult } from './result-command'
 
 describe('handleSetResult', () => {
   it('applies result when board has no existing result', async () => {
-    const getCurrentResult = async () => 'NO_RESULT' as ResultType
+    const getCurrentResult = async () => ({ resultType: 'NO_RESULT' }) as GameDto
     const applyResult = async () => {}
 
     const outcome = await handleSetResult(
@@ -22,7 +22,7 @@ describe('handleSetResult', () => {
   })
 
   it('returns idempotent when the same result is already set', async () => {
-    const getCurrentResult = async () => 'WHITE_WIN' as ResultType
+    const getCurrentResult = async () => ({ resultType: 'WHITE_WIN' }) as GameDto
     const applyResult = async () => {}
 
     const outcome = await handleSetResult(
@@ -40,7 +40,7 @@ describe('handleSetResult', () => {
   })
 
   it('returns conflict when a different result exists and expectedPrior mismatches', async () => {
-    const getCurrentResult = async () => 'BLACK_WIN' as ResultType
+    const getCurrentResult = async () => ({ resultType: 'BLACK_WIN' }) as GameDto
     const applyResult = async () => {}
 
     const outcome = await handleSetResult(
@@ -69,9 +69,9 @@ describe('handleSetResult', () => {
         resultType: 'DRAW',
         expectedPrior: 'NO_RESULT',
       },
-      { getCurrentResult: async () => 'NO_RESULT' as ResultType, applyResult },
+      { getCurrentResult: async () => ({ resultType: 'NO_RESULT' }) as GameDto, applyResult },
     )
-    expect(applyResult).toHaveBeenCalledWith(1, 1, 2, 'DRAW')
+    expect(applyResult).toHaveBeenCalledWith(1, 1, 2, { resultType: 'DRAW' })
 
     applyResult.mockClear()
 
@@ -84,7 +84,7 @@ describe('handleSetResult', () => {
         resultType: 'DRAW',
         expectedPrior: 'NO_RESULT',
       },
-      { getCurrentResult: async () => 'DRAW' as ResultType, applyResult },
+      { getCurrentResult: async () => ({ resultType: 'DRAW' }) as GameDto, applyResult },
     )
     expect(applyResult).not.toHaveBeenCalled()
 
@@ -97,7 +97,7 @@ describe('handleSetResult', () => {
         resultType: 'WHITE_WIN',
         expectedPrior: 'NO_RESULT',
       },
-      { getCurrentResult: async () => 'BLACK_WIN' as ResultType, applyResult },
+      { getCurrentResult: async () => ({ resultType: 'BLACK_WIN' }) as GameDto, applyResult },
     )
     expect(applyResult).not.toHaveBeenCalled()
   })
@@ -113,11 +113,11 @@ describe('handleSetResult', () => {
         resultType: 'DRAW',
         expectedPrior: 'WHITE_WIN',
       },
-      { getCurrentResult: async () => 'WHITE_WIN' as ResultType, applyResult },
+      { getCurrentResult: async () => ({ resultType: 'WHITE_WIN' }) as GameDto, applyResult },
     )
 
     expect(outcome).toEqual({ status: 'applied' })
-    expect(applyResult).toHaveBeenCalledWith(1, 1, 1, 'DRAW')
+    expect(applyResult).toHaveBeenCalledWith(1, 1, 1, { resultType: 'DRAW' })
   })
 })
 
@@ -144,7 +144,7 @@ describe('createCommandDeps', () => {
     const deps = createCommandDeps(mockProvider as never)
     const result = await deps.getCurrentResult(1, 1, 2)
 
-    expect(result).toBe('NO_RESULT')
+    expect(result.resultType).toBe('NO_RESULT')
     expect(mockProvider.rounds.get).toHaveBeenCalledWith(1, 1)
   })
 
@@ -165,7 +165,7 @@ describe('createCommandDeps', () => {
     }
 
     const deps = createCommandDeps(mockProvider as never)
-    await deps.applyResult(1, 1, 1, 'WHITE_WIN')
+    await deps.applyResult(1, 1, 1, { resultType: 'WHITE_WIN' })
 
     expect(mockProvider.results.set).toHaveBeenCalledWith(1, 1, 1, { resultType: 'WHITE_WIN' })
   })

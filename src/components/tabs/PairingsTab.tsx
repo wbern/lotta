@@ -70,7 +70,15 @@ export function PairingsTab({
   const { data: roundData } = useRound(tournamentId, roundNr)
   const setResultMutation = useSetResult(tournamentId, roundNr)
   const contextMenu = useContextMenu()
-  const [editScoreGame, setEditScoreGame] = useState<GameDto | null>(null)
+  const [editScoreGame, setEditScoreGame] = useState<
+    (GameDto & { tournamentId: typeof tournamentId }) | null
+  >(null)
+  const [saveError, setSaveError] = useState('')
+  if (
+    editScoreGame &&
+    (editScoreGame.tournamentId !== tournamentId || editScoreGame.roundNr !== roundNr)
+  )
+    setEditScoreGame(null)
 
   const conflictError =
     setResultMutation.error instanceof ResultConflictError ? setResultMutation.error : null
@@ -81,7 +89,7 @@ export function PairingsTab({
   const { show: showToast } = useToast()
 
   useEffect(() => {
-    if (!conflictError || conflictBoardNr == null) return
+    if (!conflictError || conflictBoardNr == null || editScoreGame) return
     const message = `Bord ${conflictBoardNr} har redan resultat ${formatResultLabel(
       conflictError.current,
       { chess4, pointsPerGame, maxPointsForWin },
@@ -95,6 +103,7 @@ export function PairingsTab({
   }, [
     conflictError,
     conflictBoardNr,
+    editScoreGame,
     chess4,
     pointsPerGame,
     maxPointsForWin,
@@ -221,8 +230,36 @@ export function PairingsTab({
   const handleEditScoreSave = (whiteScore: number, blackScore: number) => {
     if (editScoreGame) {
       const resultType = resultTypeFromScores(whiteScore, blackScore)
-      setResult(editScoreGame.boardNr, resultType, whiteScore, blackScore)
-      setEditScoreGame(null)
+      setSaveError('')
+      setResultMutation.mutate(
+        {
+          boardNr: editScoreGame.boardNr,
+          req: {
+            resultType,
+            whiteScore,
+            blackScore,
+            expectedPrior: editScoreGame.resultType,
+            retrySave: Boolean(saveError),
+            expectedBoard: {
+              whitePlayerId: editScoreGame.whitePlayer?.id ?? null,
+              blackPlayerId: editScoreGame.blackPlayer?.id ?? null,
+              resultType: editScoreGame.resultType,
+              whiteScore: editScoreGame.whiteScore,
+              blackScore: editScoreGame.blackScore,
+            },
+          },
+        },
+        {
+          onSuccess: () =>
+            setEditScoreGame((current) => (current === editScoreGame ? null : current)),
+          onError: (err) =>
+            setSaveError(
+              err instanceof ResultConflictError
+                ? 'Bordet har ändrats. Stäng och öppna igen för att se aktuellt resultat.'
+                : 'Poängen kunde inte sparas. Kontrollera resultatet och försök igen.',
+            ),
+        },
+      )
     }
   }
 
@@ -230,7 +267,8 @@ export function PairingsTab({
     if (contextMenu.state) {
       const game = games.find((g) => g.boardNr === contextMenu.state!.boardNr)
       if (game) {
-        setEditScoreGame(game)
+        setSaveError('')
+        setEditScoreGame({ ...game, tournamentId })
       }
     }
     contextMenu.close()
@@ -336,10 +374,15 @@ export function PairingsTab({
 
       <EditScoreDialog
         open={editScoreGame != null}
+        pending={setResultMutation.isPending}
+        saveError={saveError}
         game={editScoreGame}
         pointsPerGame={pointsPerGame}
         onSave={handleEditScoreSave}
-        onClose={() => setEditScoreGame(null)}
+        onClose={() => {
+          setEditScoreGame(null)
+          dismissConflict()
+        }}
       />
     </>
   )

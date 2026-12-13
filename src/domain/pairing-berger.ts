@@ -1,5 +1,30 @@
 import type { PairingGame } from './pairing.ts'
 
+export const BERGER_CLUB_RESTRICTION =
+  'Berger kan inte kombineras med klubbspärr. Stäng av klubbspärren eller välj ett annat lottningssystem.'
+
+export function hasBergerClubConflict(settings: {
+  pairingSystem: string
+  barredPairing: boolean
+}): boolean {
+  return settings.pairingSystem === 'Berger' && settings.barredPairing
+}
+
+export function bergerRoundCounts(playerCount: number) {
+  const full = playerCount % 2 === 0 ? playerCount - 1 : playerCount
+  // Keep the existing minimum for shorter club schedules with an odd field.
+  return { full, minimum: playerCount - 1 }
+}
+
+export function isBergerPlayerActive(player: { withdrawnFromRound: number }): boolean {
+  return player.withdrawnFromRound === -1 || player.withdrawnFromRound > 1
+}
+
+export function bergerScheduleWarning(planned: number, full: number): string {
+  if (planned > full) return `Efter ${full} ${full === 1 ? 'rond' : 'ronder'} blir det returmöten.`
+  return `Med ${planned} ${planned === 1 ? 'rond' : 'ronder'} möter inte alla varandra. För ett komplett schema behövs ${full} ${full === 1 ? 'rond' : 'ronder'}.`
+}
+
 /**
  * Berger round-robin pairing algorithm.
  * Generates pairings for a single round of a round-robin tournament.
