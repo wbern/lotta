@@ -1,3 +1,10 @@
+# [1.27.0](https://github.com/wbern/lotta/compare/v1.26.0...v1.27.0) (2026-12-13)
+
+
+### Features
+
+* **pairing:** show round limits and review alternatives for small groups ([bb38579](https://github.com/wbern/lotta/commit/bb3857962508eef2ea83e677869a991273771a9f))
+
 # [1.26.0](https://github.com/wbern/lotta/compare/v1.25.1...v1.26.0) (2026-11-08)
 
 
