@@ -1,3 +1,13 @@
+## [1.27.1](https://github.com/wbern/lotta/compare/v1.27.0...v1.27.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **backup:** validate and persist restores before replacing live data ([bf60d9d](https://github.com/wbern/lotta/commit/bf60d9df11f6ef4ea0aa5724704b73028869b43e))
+* **berger:** validate club restrictions and protect generated schedules ([5fcb5ce](https://github.com/wbern/lotta/commit/5fcb5ceed10c399199b987ca25830cad9cee710f))
+* **boards:** keep scores with players and confirm result resets ([9c43cfa](https://github.com/wbern/lotta/commit/9c43cfafbfcbd5b289daf5b0e0941d23616a3b68))
+* **results:** preserve manual points across boards and referee sessions ([48767dd](https://github.com/wbern/lotta/commit/48767dd1dfc8ecec761a54bc84920fb025c2a483))
+
 # [1.27.0](https://github.com/wbern/lotta/compare/v1.26.0...v1.27.0) (2026-12-13)
 
 
