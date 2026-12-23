@@ -1,3 +1,10 @@
+# [1.29.0](https://github.com/wbern/lotta/compare/v1.28.0...v1.29.0) (2026-12-23)
+
+
+### Features
+
+* describe the project with Open Graph tags and a preview image ([5263641](https://github.com/wbern/lotta/commit/5263641e12677cd75558d994ae55f8fed627fa53))
+
 # [1.28.0](https://github.com/wbern/lotta/compare/v1.27.2...v1.28.0) (2026-12-13)
 
 
