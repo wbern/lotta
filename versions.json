@@ -1,351 +1,357 @@
 {
   "versions": [
     {
-      "version": "1.0.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
-    },
-    {
-      "version": "1.0.1",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
-    },
-    {
-      "version": "1.0.2",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
-    },
-    {
-      "version": "1.0.3",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
-    },
-    {
-      "version": "1.1.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
-    },
-    {
-      "version": "1.1.1",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
-    },
-    {
-      "version": "1.1.2",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
-    },
-    {
-      "version": "1.1.3",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
-    },
-    {
-      "version": "1.10.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
-    },
-    {
-      "version": "1.11.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
-    },
-    {
-      "version": "1.12.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
-    },
-    {
-      "version": "1.13.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
-    },
-    {
-      "version": "1.14.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
-    },
-    {
-      "version": "1.15.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
-    },
-    {
-      "version": "1.16.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
-    },
-    {
-      "version": "1.16.1",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
-    },
-    {
-      "version": "1.16.2",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
-    },
-    {
-      "version": "1.17.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
-    },
-    {
-      "version": "1.18.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
-    },
-    {
-      "version": "1.19.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
-    },
-    {
-      "version": "1.2.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
-    },
-    {
-      "version": "1.2.1",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
-    },
-    {
-      "version": "1.20.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
-    },
-    {
-      "version": "1.20.1",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
-    },
-    {
-      "version": "1.20.2",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
-    },
-    {
-      "version": "1.20.3",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
-    },
-    {
-      "version": "1.21.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
-    },
-    {
-      "version": "1.22.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
-    },
-    {
-      "version": "1.22.1",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
-    },
-    {
-      "version": "1.23.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
-    },
-    {
-      "version": "1.23.1",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
-    },
-    {
-      "version": "1.23.2",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
-    },
-    {
-      "version": "1.24.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
-    },
-    {
-      "version": "1.24.1",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
-    },
-    {
-      "version": "1.25.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
-    },
-    {
-      "version": "1.25.1",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
-    },
-    {
-      "version": "1.26.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
+      "version": "1.29.0",
+      "date": "2026-12-23",
+      "hash": "738763f",
       "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
     },
     {
       "version": "1.27.0",
       "date": "2026-12-13",
-      "hash": "ee2304b",
+      "hash": "9b279a9",
       "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
     },
     {
       "version": "1.27.1",
       "date": "2026-12-13",
-      "hash": "ee2304b",
+      "hash": "3580653",
       "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
     },
     {
       "version": "1.27.2",
       "date": "2026-12-13",
-      "hash": "ee2304b",
+      "hash": "01df653",
       "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
     },
     {
       "version": "1.28.0",
       "date": "2026-12-13",
-      "hash": "ee2304b",
+      "hash": "13aace8",
       "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
     },
     {
-      "version": "1.3.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
+      "version": "1.26.0",
+      "date": "2026-11-08",
+      "hash": "3528cc1",
+      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
+    },
+    {
+      "version": "1.25.0",
+      "date": "2026-11-01",
+      "hash": "e40f475",
+      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
+    },
+    {
+      "version": "1.25.1",
+      "date": "2026-11-01",
+      "hash": "695cf12",
+      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
+    },
+    {
+      "version": "1.23.0",
+      "date": "2026-10-28",
+      "hash": "6e0adb4",
+      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
+    },
+    {
+      "version": "1.23.1",
+      "date": "2026-10-28",
+      "hash": "b4a24c4",
+      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
+    },
+    {
+      "version": "1.23.2",
+      "date": "2026-10-28",
+      "hash": "4d1e974",
+      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
+    },
+    {
+      "version": "1.24.0",
+      "date": "2026-10-28",
+      "hash": "e909658",
+      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
+    },
+    {
+      "version": "1.24.1",
+      "date": "2026-10-28",
+      "hash": "9775a34",
+      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
+    },
+    {
+      "version": "1.22.0",
+      "date": "2026-10-27",
+      "hash": "49fbc36",
+      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
+    },
+    {
+      "version": "1.22.1",
+      "date": "2026-10-27",
+      "hash": "3dd4c84",
+      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
+    },
+    {
+      "version": "1.21.0",
+      "date": "2026-06-25",
+      "hash": "ce1a8fc",
+      "schemaHash": "7b1309412c982503f92ee98dec3a285420f9dac2626a2cf9255860b9428ae830"
+    },
+    {
+      "version": "1.16.2",
+      "date": "2026-05-28",
+      "hash": "ef54d85",
+      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
+    },
+    {
+      "version": "1.17.0",
+      "date": "2026-05-28",
+      "hash": "617bd66",
+      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
+    },
+    {
+      "version": "1.18.0",
+      "date": "2026-05-28",
+      "hash": "88e6f56",
+      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
+    },
+    {
+      "version": "1.19.0",
+      "date": "2026-05-28",
+      "hash": "944a58d",
+      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
+    },
+    {
+      "version": "1.20.0",
+      "date": "2026-05-28",
+      "hash": "5a3ae4a",
+      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
+    },
+    {
+      "version": "1.20.1",
+      "date": "2026-05-28",
+      "hash": "46e300b",
+      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
+    },
+    {
+      "version": "1.20.2",
+      "date": "2026-05-28",
+      "hash": "76c6835",
+      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
+    },
+    {
+      "version": "1.20.3",
+      "date": "2026-05-28",
+      "hash": "ea18d4e",
+      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
+    },
+    {
+      "version": "1.16.1",
+      "date": "2026-05-27",
+      "hash": "bfc867a",
+      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
+    },
+    {
+      "version": "1.10.0",
+      "date": "2026-04-29",
+      "hash": "1be776e",
       "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
     },
     {
-      "version": "1.4.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
+      "version": "1.11.0",
+      "date": "2026-04-29",
+      "hash": "d86a2f6",
       "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
     },
     {
-      "version": "1.4.1",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
+      "version": "1.12.0",
+      "date": "2026-04-29",
+      "hash": "fa9947d",
       "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
     },
     {
-      "version": "1.4.2",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+      "version": "1.13.0",
+      "date": "2026-04-29",
+      "hash": "c5692eb",
+      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
     },
     {
-      "version": "1.4.3",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+      "version": "1.14.0",
+      "date": "2026-04-29",
+      "hash": "30363df",
+      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
     },
     {
-      "version": "1.4.5",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+      "version": "1.15.0",
+      "date": "2026-04-29",
+      "hash": "47b9ffc",
+      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
     },
     {
-      "version": "1.4.6",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+      "version": "1.16.0",
+      "date": "2026-04-29",
+      "hash": "f6f4014",
+      "schemaHash": "7d0224f6a57754c235e8941ef86e3d7648791139b757211e61ed4dd6c1a69648"
     },
     {
-      "version": "1.4.7",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
-    },
-    {
-      "version": "1.5.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
-    },
-    {
-      "version": "1.6.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
-    },
-    {
-      "version": "1.7.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
-    },
-    {
-      "version": "1.7.1",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
-    },
-    {
-      "version": "1.7.2",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
-      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
-    },
-    {
-      "version": "1.7.3",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
+      "version": "1.9.0",
+      "date": "2026-04-28",
+      "hash": "96604f8",
       "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
     },
     {
       "version": "1.7.4",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
+      "date": "2026-04-27",
+      "hash": "ed1aad6",
       "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
     },
     {
       "version": "1.8.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
+      "date": "2026-04-27",
+      "hash": "a4614e0",
       "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
     },
     {
-      "version": "1.9.0",
-      "date": "2026-12-13",
-      "hash": "ee2304b",
+      "version": "1.7.0",
+      "date": "2026-04-26",
+      "hash": "547bb94",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.7.1",
+      "date": "2026-04-26",
+      "hash": "ca30bc6",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.7.2",
+      "date": "2026-04-26",
+      "hash": "7a96606",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.7.3",
+      "date": "2026-04-26",
+      "hash": "b3bdbaa",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.4.1",
+      "date": "2026-04-25",
+      "hash": "27298dc",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.4.2",
+      "date": "2026-04-25",
+      "hash": "66e1939",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.4.3",
+      "date": "2026-04-25",
+      "hash": "45fb763",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.4.5",
+      "date": "2026-04-25",
+      "hash": "087933c",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.4.6",
+      "date": "2026-04-25",
+      "hash": "63d63c0",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.4.7",
+      "date": "2026-04-25",
+      "hash": "f13eb57",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.5.0",
+      "date": "2026-04-25",
+      "hash": "a851ec9",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.6.0",
+      "date": "2026-04-25",
+      "hash": "db1887f",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-04-24",
+      "hash": "bd0fbd2",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.2.1",
+      "date": "2026-04-24",
+      "hash": "23a8b0e",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.3.0",
+      "date": "2026-04-24",
+      "hash": "c3531e2",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.4.0",
+      "date": "2026-04-24",
+      "hash": "e6dcc33",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.1.2",
+      "date": "2026-04-23",
+      "hash": "b26bf26",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.1.3",
+      "date": "2026-04-23",
+      "hash": "829ce71",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.1.1",
+      "date": "2026-04-22",
+      "hash": "4cf35d9",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-04-21",
+      "hash": "3c6fb5b",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.0.1",
+      "date": "2026-04-21",
+      "hash": "165512a",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.0.2",
+      "date": "2026-04-21",
+      "hash": "41b09aa",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.0.3",
+      "date": "2026-04-21",
+      "hash": "9fc86b8",
+      "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-04-21",
+      "hash": "cf179f0",
       "schemaHash": "0a3f9d292665b5d23e6de2c90e5bf6b593a352dd849cf12423763edf6353feb2"
     }
   ]
